@@ -17,6 +17,7 @@ namespace CloudflareFastCDN.Utils
         public static int MaxCachedSubnets => Settings.Selection.MaxCachedSubnets;
         public static int SubnetProbePingCount => Settings.Selection.SubnetProbePingCount;
         public static int SubnetEvictThreshold => Settings.Selection.SubnetEvictThreshold;
+        public static int SubnetMaxIdleRuns => Settings.Selection.SubnetMaxIdleRuns;
         public static int PingIntervalMs => Settings.Selection.PingIntervalMs;
         public static int PingTimeoutMs => Settings.Selection.PingTimeoutMs;
         public static int TcpPingPort => Settings.Selection.TcpPingPort;

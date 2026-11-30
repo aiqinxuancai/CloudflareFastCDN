@@ -166,7 +166,7 @@ flowchart LR
 - **首次启动预检**：解析所有已排名域名的 A 记录，对去重后的每个 IPv4 地址做一次 HTTP 检查，并以检查延迟作为后续复检的初始基线。任一域名解析失败、没有 IPv4 地址或检查失败时立即全量优选；全部正常时不改写 DNS，直接进入等待周期。启用 `schedule.forceInitialFullSelection` 可让首次启动必定全量优选。
 - **两轮 ICMP**：第 1 轮默认 4 次 Ping、0 丢包（`selection.firstRoundPingCount` / `selection.firstRoundMaxPacketLoss`）；第 2 轮默认选取本轮实际抽样数量的前 25%（向上取整，如抽样 400 个时取 100 个，可通过 `selection.secondRoundCandidatePercent` 调整），默认 5 次 Ping、0 丢包（`selection.secondRoundPingCount` / `selection.secondRoundMaxPacketLoss`）。
 - **最终候选**：共 `selection.httpCandidateCount` 个，其中 `selection.cachedCandidateCount` 个名额留给子网缓存（从延迟最低的缓存子网中各随机取一个 IP，通过 TCP Ping 即入选），其余取第二轮 ICMP 的靠前结果；缓存通过的 IP 不足时由 ICMP 结果补足。
-- **子网缓存**：每轮 Top1 所在的 `/24` 子网会被缓存（默认最多 `10` 个，可通过 `selection.maxCachedSubnets` 调整，按延迟排序），连续多次 TCP Ping 失败（默认 `3` 次，`selection.subnetEvictThreshold`）的子网自动移除。概览页的「子网缓存」可以查看全部子网，并手动添加（输入 `/24` 子网或子网内任意 IP，须在 IP 网段列表内）、删除或单行一键随机抽测 HTTP 延迟；手动添加的子网固定排在最前，每轮优先抽样，不会因缓存已满被挤出。
+- **子网缓存**：每轮 Top1 所在的 `/24` 子网会被缓存（默认最多 `10` 个，可通过 `selection.maxCachedSubnets` 调整，按最新实测延迟排序）。当抽样名额 ≥ 2 且缓存数大于名额时，保留 1 个名额轮转抽样最久未验证的候补子网，每次 HTTP 验证与复检都会刷新实测延迟；连续多次探测失败（TCP Ping / HTTP 验证 / 复检，默认 `3` 次，`selection.subnetEvictThreshold`）或自动子网连续多轮优选未被选中（默认 `10` 轮，`selection.subnetMaxIdleRuns`）会自动移除，满额时优先淘汰长期未选中的自动子网。概览页的「子网缓存」支持手动添加、删除或单行一键随机抽测 HTTP 延迟；手动添加的子网固定排在最前，不会因缓存已满或长期未选中被挤出。
 - **快捷测速与手动指定 IP**：概览页支持输入单个 IPv4、任意 IPv4 CIDR 网段，或从子网缓存随机抽样测试 HTTP 延迟（结果按延迟升序排列），并支持一键将测得或手动输入的 IP 直接应用到 Top1 ~ TopN（立即更新对应名次的 DNS 记录并同步基线延迟与复检状态）。
 - **HTTP 验证**：浏览器导航风格的 `GET` 请求，优先 HTTP/2，只读取响应头；默认每个候选探测 3 次、至少成功 2 次（`http.probeCount` / `http.minSuccessCount`）；收到 `HTTP 403 Forbidden (GET)` 或超时会立即跳过当前节点，收到 `HTTP 429` 或测速超时等会触发退避暂停（默认 300 秒，`http.backoffPauseSec`）。
 - **复检**：等待结束后按「复检参数」中的检测次数与间隔复检全部已分配 IP，不会在第一个异常处停止。默认动态延迟阈值为 `max(300ms, 当前基线 × 2)`（可通过 `revalidation.delayMultiplier` / `revalidation.minDelayThresholdMs` 调整，倍率设为 `0` 可关闭动态阈值），也可以通过 `revalidation.maxDelayMs` 设置最大允许 HTTP 延迟上限（大于该值即触发优选）；HTTP 失败、错误码或超时同样视为异常；复检通过且延迟低于基线时会下调基线。
@@ -217,6 +217,7 @@ flowchart LR
     "maxCachedSubnets": 10,
     "subnetProbePingCount": 2,
     "subnetEvictThreshold": 3,
+    "subnetMaxIdleRuns": 10,
     "pingThreads": 8,
     "pingIntervalMs": 150,
     "pingTimeoutMs": 1000,
@@ -281,7 +282,8 @@ flowchart LR
 | `selection.cachedCandidateCount` | `3` | 每轮从子网缓存中取出验证的 IP 数（0 ~ 30），不能大于 `httpCandidateCount` 和 `maxCachedSubnets`，`0` 表示不从缓存取 IP |
 | `selection.maxCachedSubnets` | `10` | 子网缓存最多保存的历史优选 `/24` 子网数（1 ~ 100）；手动添加的子网不会因缓存已满被挤出 |
 | `selection.subnetProbePingCount` | `2` | 子网缓存阶段对每个抽样 IP 的 TCP Ping 次数（1 ~ 10） |
-| `selection.subnetEvictThreshold` | `3` | 缓存中的子网连续 TCP Ping 失败达到此次数后自动移除（1 ~ 20） |
+| `selection.subnetEvictThreshold` | `3` | 缓存中的子网连续探测失败（TCP Ping / HTTP 验证 / 复检异常）达到此次数后自动移除（1 ~ 20） |
+| `selection.subnetMaxIdleRuns` | `10` | 自动缓存的子网连续多少轮优选未被选中后自动移除（0 ~ 100），`0` 表示不限制（手动子网不受影响） |
 | `selection.pingThreads` | `8` | Ping 并发线程数 |
 | `selection.pingIntervalMs` | `150` | 同一 IP 两次 ICMP Ping 间隔（毫秒） |
 | `selection.pingTimeoutMs` | `1000` | 单次 ICMP / TCP Ping 超时（毫秒，100 ~ 10000） |

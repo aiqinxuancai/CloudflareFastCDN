@@ -452,6 +452,7 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(10, AppConfig.MaxCachedSubnets);
         Assert.Equal(2, AppConfig.SubnetProbePingCount);
         Assert.Equal(3, AppConfig.SubnetEvictThreshold);
+        Assert.Equal(10, AppConfig.SubnetMaxIdleRuns);
         Assert.Equal(1000, AppConfig.PingTimeoutMs);
         Assert.Equal(443, AppConfig.TcpPingPort);
         Assert.Equal(4, AppConfig.FirstRoundPingCount);
@@ -477,6 +478,7 @@ public sealed class SettingsTests : IDisposable
             ["selection.cachedCandidateCount"] = "12",
             ["selection.subnetProbePingCount"] = "4",
             ["selection.subnetEvictThreshold"] = "5",
+            ["selection.subnetMaxIdleRuns"] = "15",
             ["selection.pingTimeoutMs"] = "2000",
             ["selection.tcpPingPort"] = "8443",
             ["selection.firstRoundPingCount"] = "6",
@@ -500,6 +502,7 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(12, AppConfig.CachedCandidateCount);
         Assert.Equal(4, AppConfig.SubnetProbePingCount);
         Assert.Equal(5, AppConfig.SubnetEvictThreshold);
+        Assert.Equal(15, AppConfig.SubnetMaxIdleRuns);
         Assert.Equal(2000, AppConfig.PingTimeoutMs);
         Assert.Equal(8443, AppConfig.TcpPingPort);
         Assert.Equal(6, AppConfig.FirstRoundPingCount);

@@ -438,6 +438,7 @@ namespace CloudflareFastCDN
                     passed ? averageDelay.TotalMilliseconds : null,
                     manual ? "手动复检" : "定时复检",
                     updatedBaseline.TotalMilliseconds);
+                SubnetCache.RecordRevalidationOutcomeIfInitialized(assignedIp.IP, passed, averageDelay.TotalMilliseconds);
 
                 if (result.success < probeCount)
                 {
@@ -627,6 +628,7 @@ namespace CloudflareFastCDN
             var secondRoundMaxPacketLoss = selectionSettings.SecondRoundMaxPacketLoss;
             var subnetProbePingCount = selectionSettings.SubnetProbePingCount;
             var subnetEvictThreshold = selectionSettings.SubnetEvictThreshold;
+            var subnetMaxIdleRuns = selectionSettings.SubnetMaxIdleRuns;
             var httpProbeCount = httpSettings.ProbeCount;
             var httpMinSuccessCount = httpSettings.MinSuccessCount;
             var probeMinInterval = TimeSpan.FromSeconds(httpSettings.ProbeMinIntervalSec);
@@ -700,6 +702,8 @@ namespace CloudflareFastCDN
             DashboardState.UpdateRun(run => run.HttpCandidates = httpCandidates.Count);
             int count = 0;
             List<PingData> topHttpList = new List<PingData>();
+            var httpSubnetOutcomes = new List<(string Subnet, bool Passed, double DelayMs)>();
+            var sampledSubnetByIp = sampledSubnets.ToDictionary(item => item.IP, item => item.Subnet);
             var httpPing = new Httping();
             foreach (var ip in httpCandidates)
             {
@@ -719,6 +723,12 @@ namespace CloudflareFastCDN
                 {
                     ip.Delay = averageDelay;
                     topHttpList.Add(ip);
+                }
+
+                var candidateSubnet = sampledSubnetByIp.GetValueOrDefault(ip.IP) ?? subnetCache.GetSubnet24(ip.IP);
+                if (candidateSubnet != null)
+                {
+                    httpSubnetOutcomes.Add((candidateSubnet, candidatePassed, averageDelay.TotalMilliseconds));
                 }
 
                 DashboardState.UpdateRun(run =>
@@ -835,20 +845,36 @@ namespace CloudflareFastCDN
                 topNData = new List<PingData>();
             }
 
+            var cacheUpdated = httpSubnetOutcomes.Count > 0
+                && subnetCache.RecordHttpOutcomes(httpSubnetOutcomes, subnetEvictThreshold);
+
             if (topNData.Count > 0)
             {
+                var selectedSubnets = topNData
+                    .Select(item => subnetCache.GetSubnet24(item.IP))
+                    .Where(subnet => subnet != null)
+                    .Select(subnet => subnet!)
+                    .Distinct(StringComparer.Ordinal)
+                    .ToList();
+                cacheUpdated |= subnetCache.RecordSelectionRound(selectedSubnets, subnetMaxIdleRuns);
+
                 var top1Data = topNData[0];
                 var subnet24 = subnetCache.GetSubnet24(top1Data.IP);
                 if (subnet24 != null)
                 {
                     subnetCache.AddOrUpdate(subnet24, top1Data.Delay.TotalMilliseconds);
-                    subnetCache.Save();
+                    cacheUpdated = true;
                     Console.WriteLine($"已缓存子网 {subnet24} (HTTP延迟 {top1Data.Delay.TotalMilliseconds:0.00}ms，当前共{subnetCache.SubnetCount}个缓存子网)");
                 }
             }
             else
             {
                 Console.WriteLine("最终阶段没有IP通过HTTP验证，跳过DNS更新");
+            }
+
+            if (cacheUpdated)
+            {
+                subnetCache.Save();
             }
 
             var selection = await UpdateDnsAssignments(dnsUpdateProviders, targets, topNData, fullSelection);

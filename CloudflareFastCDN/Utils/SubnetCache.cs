@@ -9,14 +9,23 @@ namespace CloudflareFastCDN.Utils
     public class SubnetRecord
     {
         public string Subnet { get; set; } = string.Empty;   // e.g. "104.16.1.0/24"
-        public double DelayMs { get; set; }  // HTTP delay of the IP that discovered this subnet; 0 = not measured yet (manual entries)
-        public int ConsecutiveFailures { get; set; } = 0; // TcpPing failure streak from subnet cache phase
+        public double DelayMs { get; set; }  // Latest measured HTTP delay; 0 = not measured yet (manual entries)
+        public int ConsecutiveFailures { get; set; } = 0; // Consecutive TCP Ping / HTTP / revalidation failure streak
 
-        /// <summary>通过 Web 管理页面手动添加；手动子网固定排在最前，不会因缓存已满被挤出。</summary>
+        /// <summary>通过 Web 管理页面手动添加；手动子网固定排在最前，不会因缓存已满或长期未选中被挤出。</summary>
         public bool Manual { get; set; }
 
         /// <summary>加入缓存的时间；旧版缓存文件中没有该字段。</summary>
         public DateTimeOffset? AddedAt { get; set; }
+
+        /// <summary>最近一次验证（TCP Ping 失败、HTTP 验证或复检）的时间。</summary>
+        public DateTimeOffset? LastVerifiedAt { get; set; }
+
+        /// <summary>最近一次在优选结果中被选为 TopN 的时间。</summary>
+        public DateTimeOffset? LastSelectedAt { get; set; }
+
+        /// <summary>连续未被选为 TopN 的优选轮数（仅自动子网累计，达到上限后自动淘汰）。</summary>
+        public int UnselectedRuns { get; set; }
 
         public SubnetRecord Clone() => (SubnetRecord)MemberwiseClone();
     }
@@ -30,6 +39,7 @@ namespace CloudflareFastCDN.Utils
     {
         public const int MaxSubnets = 10;
         public const int EvictThreshold = 3;
+        public const int DefaultMaxIdleRuns = 10;
         public const string CacheFileName = "subnet_cache.json";
 
         private static readonly Lazy<SubnetCache> SharedInstance = new(() =>
@@ -220,26 +230,34 @@ namespace CloudflareFastCDN.Utils
         }
 
         /// <summary>
-        /// Adds or updates a /24 subnet entry. Maintains sampling order (manual entries first, then ascending delay)
-        /// and caps at MaxSubnets.
-        /// If the subnet already exists and the new delay is better (lower), updates and re-sorts.
-        /// If it doesn't exist, inserts in sorted position and removes the slowest automatic entry if over the cap.
+        /// 添加或更新一个被选中的 /24 子网，刷新为最新实测 HTTP 延迟并清零失败与未选中计数。
+        /// 缓存超出上限时优先移除长期未选中或延迟最高的自动子网，手动子网不会被挤出。
         /// </summary>
         public void AddOrUpdate(string subnet24, double delayMs)
         {
+            var now = DateTimeOffset.Now;
             lock (_sync)
             {
                 var existing = _subnets.FirstOrDefault(s => s.Subnet == subnet24);
                 if (existing != null)
                 {
-                    // 手动添加的子网在第一次测得延迟前记为 0
-                    if (existing.DelayMs <= 0 || delayMs < existing.DelayMs)
+                    if (delayMs > 0)
                         existing.DelayMs = delayMs;
-                    existing.ConsecutiveFailures = 0; // confirmed good again
+                    existing.ConsecutiveFailures = 0;
+                    existing.UnselectedRuns = 0;
+                    existing.LastVerifiedAt = now;
+                    existing.LastSelectedAt = now;
                 }
                 else
                 {
-                    _subnets.Add(new SubnetRecord { Subnet = subnet24, DelayMs = delayMs, AddedAt = DateTimeOffset.Now });
+                    _subnets.Add(new SubnetRecord
+                    {
+                        Subnet = subnet24,
+                        DelayMs = delayMs,
+                        AddedAt = now,
+                        LastVerifiedAt = now,
+                        LastSelectedAt = now
+                    });
                 }
 
                 SortLocked();
@@ -271,12 +289,12 @@ namespace CloudflareFastCDN.Utils
                 var maxSubnets = EffectiveMaxSubnets;
                 if (_subnets.Count >= maxSubnets)
                 {
-                    var slowestAuto = _subnets.LastOrDefault(s => !s.Manual);
-                    if (slowestAuto == null)
+                    var victimIndex = FindAutoEvictionCandidateLocked();
+                    if (victimIndex < 0)
                         return new SubnetEditResult(false, $"子网缓存已满（最多 {maxSubnets} 个），请先删除不需要的子网");
 
-                    _subnets.Remove(slowestAuto);
-                    evicted = slowestAuto.Subnet;
+                    evicted = _subnets[victimIndex].Subnet;
+                    _subnets.RemoveAt(victimIndex);
                 }
 
                 _subnets.Add(new SubnetRecord { Subnet = subnet, Manual = true, AddedAt = DateTimeOffset.Now });
@@ -350,8 +368,9 @@ namespace CloudflareFastCDN.Utils
         private static partial Regex Ipv4Pattern();
 
         /// <summary>
-        /// Randomly samples one IP from each cached subnet (up to <paramref name="count"/> subnets).
-        /// Returns (IP, Subnet) pairs so callers can correlate TcpPing results back to subnets.
+        /// 按下一轮优选的抽样策略从缓存子网中各随机抽取 1 个 IP。
+        /// 当名额 ≥ 2 且缓存总数大于名额时，前 count-1 个名额给排在最前的子网，
+        /// 保留 1 个名额轮转抽样最久未验证的候补子网，避免候补子网长期得不到验证和延迟刷新。
         /// </summary>
         public List<(IPAddress IP, string Subnet)> RandomSampleIPs(int count)
         {
@@ -360,7 +379,7 @@ namespace CloudflareFastCDN.Utils
 
             lock (_sync)
             {
-                foreach (var record in _subnets.Take(count))
+                foreach (var (record, _) in SelectSubnetsForSamplingLocked(count))
                 {
                     var ip = GetRandomIPFromSubnet24(record.Subnet, rng);
                     if (ip != null)
@@ -369,6 +388,41 @@ namespace CloudflareFastCDN.Utils
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// 返回下一轮优选每个缓存子网的抽样模式（"primary" / "rotation"），未入围的子网不在此字典中。
+        /// </summary>
+        public Dictionary<string, string> GetNextSampleModes(int count)
+        {
+            lock (_sync)
+            {
+                return SelectSubnetsForSamplingLocked(count)
+                    .ToDictionary(item => item.Record.Subnet, item => item.IsRotation ? "rotation" : "primary");
+            }
+        }
+
+        private List<(SubnetRecord Record, bool IsRotation)> SelectSubnetsForSamplingLocked(int count)
+        {
+            if (count <= 0 || _subnets.Count == 0)
+                return new List<(SubnetRecord, bool)>();
+
+            if (count >= _subnets.Count)
+                return _subnets.Select(record => (record, false)).ToList();
+
+            if (count == 1)
+                return new List<(SubnetRecord, bool)> { (_subnets[0], false) };
+
+            var primaryCount = count - 1;
+            var selected = _subnets.Take(primaryCount).Select(record => (record, false)).ToList();
+            var remaining = _subnets.Skip(primaryCount).ToList();
+            var manualRemaining = remaining.Where(record => record.Manual).ToList();
+            var pool = manualRemaining.Count > 0 ? manualRemaining : remaining;
+            var stalest = pool
+                .OrderBy(record => record.LastVerifiedAt ?? DateTimeOffset.MinValue)
+                .First();
+            selected.Add((stalest, true));
+            return selected;
         }
 
         /// <summary>
@@ -432,6 +486,7 @@ namespace CloudflareFastCDN.Utils
             var threshold = Math.Max(1, evictThreshold ?? AppConfig.SubnetEvictThreshold);
             var passedSet = new HashSet<IPAddress>(passedIPs);
             var toRemove = new List<string>();
+            var now = DateTimeOffset.Now;
 
             lock (_sync)
             {
@@ -447,6 +502,7 @@ namespace CloudflareFastCDN.Utils
                     }
                     else
                     {
+                        record.LastVerifiedAt = now;
                         record.ConsecutiveFailures++;
                         if (record.ConsecutiveFailures >= threshold)
                         {
@@ -463,6 +519,176 @@ namespace CloudflareFastCDN.Utils
             }
 
             return toRemove.Count > 0;
+        }
+
+        /// <summary>
+        /// 将最终 HTTP 验证结果反馈回子网缓存：
+        /// 通过的子网刷新为最新实测 HTTP 延迟并清零失败计数；未通过的子网累计失败次数并在达到阈值后移除。
+        /// 仅更新缓存中已存在的子网，不会新增子网。
+        /// </summary>
+        public bool RecordHttpOutcomes(
+            IEnumerable<(string Subnet, bool Passed, double DelayMs)> outcomes,
+            int? evictThreshold = null)
+        {
+            var threshold = Math.Max(1, evictThreshold ?? AppConfig.SubnetEvictThreshold);
+            var now = DateTimeOffset.Now;
+            var changed = false;
+            var toRemove = new List<string>();
+
+            var grouped = outcomes
+                .GroupBy(item => item.Subnet, StringComparer.Ordinal)
+                .Select(group =>
+                {
+                    var passedItems = group.Where(item => item.Passed).ToList();
+                    var passed = passedItems.Count > 0;
+                    var bestDelay = passed
+                        ? passedItems.Where(item => item.DelayMs > 0).Select(item => item.DelayMs).DefaultIfEmpty(0).Min()
+                        : 0d;
+                    return (Subnet: group.Key, Passed: passed, DelayMs: bestDelay);
+                })
+                .ToList();
+
+            lock (_sync)
+            {
+                foreach (var (subnet, passed, delayMs) in grouped)
+                {
+                    var record = _subnets.FirstOrDefault(s => s.Subnet == subnet);
+                    if (record == null)
+                        continue;
+
+                    changed = true;
+                    record.LastVerifiedAt = now;
+                    if (passed)
+                    {
+                        if (delayMs > 0)
+                            record.DelayMs = delayMs;
+                        record.ConsecutiveFailures = 0;
+                    }
+                    else
+                    {
+                        record.ConsecutiveFailures++;
+                        if (record.ConsecutiveFailures >= threshold)
+                        {
+                            toRemove.Add(subnet);
+                            Console.WriteLine($"子网缓存淘汰：{subnet} 连续{record.ConsecutiveFailures}次检测失败（HTTP验证未通过），已移除");
+                        }
+                    }
+                }
+
+                if (changed)
+                {
+                    foreach (var subnet in toRemove)
+                        _subnets.RemoveAll(s => s.Subnet == subnet);
+
+                    SortLocked();
+                    _version++;
+                }
+            }
+
+            return changed;
+        }
+
+        /// <summary>
+        /// 在一轮成功选出 IP 的优选结束后，更新缓存子网的未选中轮数：
+        /// 本轮被选入 TopN 的子网清零计数并记录选中时间；其余自动子网累计未选中轮数，达到上限后自动淘汰。
+        /// </summary>
+        public bool RecordSelectionRound(IEnumerable<string> selectedSubnets, int? maxIdleRuns = null)
+        {
+            var idleLimit = maxIdleRuns ?? AppConfig.SubnetMaxIdleRuns;
+            var selectedSet = new HashSet<string>(selectedSubnets, StringComparer.Ordinal);
+            var now = DateTimeOffset.Now;
+            var changed = false;
+            var toRemove = new List<string>();
+
+            lock (_sync)
+            {
+                foreach (var record in _subnets)
+                {
+                    if (selectedSet.Contains(record.Subnet))
+                    {
+                        record.UnselectedRuns = 0;
+                        record.LastSelectedAt = now;
+                        changed = true;
+                    }
+                    else if (!record.Manual)
+                    {
+                        record.UnselectedRuns++;
+                        changed = true;
+                        if (idleLimit > 0 && record.UnselectedRuns >= idleLimit)
+                        {
+                            toRemove.Add(record.Subnet);
+                            Console.WriteLine($"子网缓存淘汰：{record.Subnet} 连续{record.UnselectedRuns}轮优选未被选中，已移除");
+                        }
+                    }
+                }
+
+                if (changed)
+                {
+                    foreach (var subnet in toRemove)
+                        _subnets.RemoveAll(s => s.Subnet == subnet);
+
+                    _version++;
+                }
+            }
+
+            return changed;
+        }
+
+        /// <summary>
+        /// 将已分配 IP 的复检结果反馈给其所在的缓存子网（若存在），使劣化子网在局部重选前立即降权或计入失败。
+        /// </summary>
+        public bool RecordRevalidationOutcome(IPAddress ip, bool passed, double delayMs, int? evictThreshold = null)
+        {
+            var subnet = GetSubnet24(ip);
+            if (subnet == null)
+                return false;
+
+            var threshold = Math.Max(1, evictThreshold ?? AppConfig.SubnetEvictThreshold);
+            var now = DateTimeOffset.Now;
+            var changed = false;
+
+            lock (_sync)
+            {
+                var record = _subnets.FirstOrDefault(s => s.Subnet == subnet);
+                if (record == null)
+                    return false;
+
+                changed = true;
+                record.LastVerifiedAt = now;
+                if (passed)
+                {
+                    if (delayMs > 0)
+                        record.DelayMs = delayMs;
+                    record.ConsecutiveFailures = 0;
+                }
+                else
+                {
+                    if (delayMs > 0)
+                        record.DelayMs = delayMs;
+                    record.ConsecutiveFailures++;
+                    if (record.ConsecutiveFailures >= threshold)
+                    {
+                        _subnets.Remove(record);
+                        Console.WriteLine($"子网缓存淘汰：{subnet} 复检异常且连续{record.ConsecutiveFailures}次检测失败，已移除");
+                    }
+                }
+
+                SortLocked();
+                _version++;
+            }
+
+            if (changed)
+                Save();
+
+            return changed;
+        }
+
+        internal static void RecordRevalidationOutcomeIfInitialized(IPAddress ip, bool passed, double delayMs)
+        {
+            if (SharedInstance.IsValueCreated)
+            {
+                SharedInstance.Value.RecordRevalidationOutcome(ip, passed, delayMs);
+            }
         }
 
         private static IPAddress? GetRandomIPFromSubnet24(string subnet24, Random rng)
@@ -486,16 +712,42 @@ namespace CloudflareFastCDN.Utils
                 .ToList();
         }
 
-        /// <summary>超出上限时从末尾移除自动子网；手动子网不会被挤出。</summary>
+        /// <summary>超出上限时优先移除长期未被选中的自动子网，其次移除延迟最高的自动子网；手动子网不会被挤出。</summary>
         private void TrimLocked(int maxSubnets)
         {
             while (_subnets.Count > maxSubnets)
             {
-                var index = _subnets.FindLastIndex(s => !s.Manual);
+                var index = FindAutoEvictionCandidateLocked();
                 if (index < 0)
                     break;
                 _subnets.RemoveAt(index);
             }
+        }
+
+        private int FindAutoEvictionCandidateLocked()
+        {
+            var victimIndex = -1;
+            for (int i = 0; i < _subnets.Count; i++)
+            {
+                var candidate = _subnets[i];
+                if (candidate.Manual)
+                    continue;
+
+                if (victimIndex < 0)
+                {
+                    victimIndex = i;
+                    continue;
+                }
+
+                var current = _subnets[victimIndex];
+                if (candidate.UnselectedRuns > current.UnselectedRuns
+                    || (candidate.UnselectedRuns == current.UnselectedRuns && candidate.DelayMs >= current.DelayMs))
+                {
+                    victimIndex = i;
+                }
+            }
+
+            return victimIndex;
         }
 
         public void Save()

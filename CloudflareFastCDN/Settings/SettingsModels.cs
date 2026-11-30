@@ -79,6 +79,9 @@ namespace CloudflareFastCDN.Settings
         /// <summary>子网缓存中连续 TCP Ping 失败达到此次数后自动移除。</summary>
         public int SubnetEvictThreshold { get; set; } = 3;
 
+        /// <summary>自动缓存的子网连续未被选为 TopN 达到此轮数后自动移除；0 表示不按未选中轮数淘汰。</summary>
+        public int SubnetMaxIdleRuns { get; set; } = 10;
+
         public int PingThreads { get; set; } = 8;
         public int PingIntervalMs { get; set; } = 150;
         public int PingTimeoutMs { get; set; } = 1000;

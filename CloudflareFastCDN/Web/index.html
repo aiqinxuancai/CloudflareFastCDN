@@ -777,7 +777,7 @@ dialog p { margin: 0; color: var(--text-secondary); }
       <p class="card-note" id="subnetNote"></p>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>#</th><th>子网</th><th>来源</th><th class="num">HTTP 延迟</th><th class="num">连续失败</th><th>加入时间</th><th>下轮优选</th><th aria-label="操作"></th></tr></thead>
+          <thead><tr><th>#</th><th>子网</th><th>来源</th><th class="num">HTTP 延迟</th><th class="num">连续失败</th><th class="num">未选中</th><th>上次验证</th><th>下轮优选</th><th aria-label="操作"></th></tr></thead>
           <tbody id="subnetBody"></tbody>
         </table>
       </div>
@@ -2381,17 +2381,19 @@ dialog p { margin: 0; color: var(--text-secondary); }
     if (!data) return;
     const subnets = data.subnets;
     $('subnetSubtitle').textContent = `${subnets.length} / ${data.maxSubnets} 个 /24 子网`;
-    $('subnetNote').textContent = [
-      data.sampleCount > 0
-        ? `每轮优选从排在最前的 ${data.sampleCount} 个子网中各随机取 1 个 IP 做 TCP Ping，通过的直接进入 HTTP 验证。`
-        : '「子网缓存 IP 数」当前为 0，优选时不会从缓存中取 IP。',
-      'Top1 所在的子网会自动加入并按延迟排序；手动添加的子网固定排在最前，不会因缓存已满被挤出；',
-      `连续 ${data.evictThreshold} 次 TCP Ping 失败的子网会被自动移除。`
-    ].join('');
+    const sampleDesc = data.sampleCount <= 0
+      ? '「子网缓存 IP 数」当前为 0，优选时不会从缓存中取 IP。'
+      : data.sampleCount >= 2 && subnets.length > data.sampleCount
+        ? `每轮优选抽样 ${data.sampleCount} 个子网（前 ${data.sampleCount - 1} 个优先 + 1 个最久未验证的候补轮转），每次 HTTP 验证与复检都会刷新实测延迟。`
+        : `每轮优选从排在最前的 ${data.sampleCount} 个子网中各随机取 1 个 IP 验证，每次 HTTP 验证与复检都会刷新实测延迟。`;
+    const evictDesc = data.maxIdleRuns > 0
+      ? `连续 ${data.evictThreshold} 次探测失败（TCP/HTTP/复检）或自动子网连续 ${data.maxIdleRuns} 轮未被选中会自动移除；手动子网不会因满额或未选中被挤出。`
+      : `连续 ${data.evictThreshold} 次探测失败（TCP/HTTP/复检）的子网会自动移除；手动子网固定排在最前，不会因缓存已满被挤出。`;
+    $('subnetNote').textContent = sampleDesc + evictDesc;
 
     const body = $('subnetBody');
     if (subnets.length === 0) {
-      body.replaceChildren(el('tr', null, el('td', { colspan: '8', class: 'empty', text: '暂无缓存的子网：完成一次优选后会自动加入 Top1 所在的子网，也可以在右上方手动添加' })));
+      body.replaceChildren(el('tr', null, el('td', { colspan: '9', class: 'empty', text: '暂无缓存的子网：完成一次优选后会自动加入 Top1 所在的子网，也可以在右上方手动添加' })));
       return;
     }
 
@@ -2408,6 +2410,30 @@ dialog p { margin: 0; color: var(--text-secondary); }
         editSubnet('DELETE', record.subnet).finally(() => { remove.disabled = false; });
       });
       const failures = record.consecutiveFailures;
+      const unselected = record.unselectedRuns || 0;
+      const unselectedTitle = record.manual
+        ? '手动子网不会因长期未选中被淘汰'
+        : record.lastSelectedAt
+          ? `上次选为 TopN：${fmtDateTime(record.lastSelectedAt)}`
+          : '尚未被选为 TopN';
+      const unselectedNode = record.manual
+        ? el('span', { class: 'muted', text: '—', title: unselectedTitle })
+        : data.maxIdleRuns > 0
+          ? unselected > 0
+            ? el('span', { class: `chip ${unselected >= Math.max(1, data.maxIdleRuns - 2) ? 'warn' : 'plain'} plain`, text: `${unselected} / ${data.maxIdleRuns}`, title: unselectedTitle })
+            : el('span', { class: 'muted', text: '0', title: unselectedTitle })
+          : el('span', { class: 'muted', text: String(unselected), title: unselectedTitle });
+
+      const verifiedParts = [];
+      if (record.lastVerifiedAt) verifiedParts.push(`上次验证：${fmtDateTime(record.lastVerifiedAt)}`);
+      if (record.addedAt) verifiedParts.push(`加入时间：${fmtDateTime(record.addedAt)}`);
+      const verifiedText = record.lastVerifiedAt ? fmtAgo(record.lastVerifiedAt) : (record.addedAt ? '待验证' : '—');
+      const sampleBadge = record.nextSampleMode === 'primary'
+        ? el('span', { class: 'chip good' }, icon('check'), '抽样')
+        : record.nextSampleMode === 'rotation'
+          ? el('span', { class: 'chip accent', title: '轮转抽样最久未验证的候补子网，刷新实测延迟并验证可用性' }, icon('refresh'), '轮转')
+          : el('span', { class: 'muted', text: '候补' });
+
       return el('tr', null,
         el('td', { class: 'muted', text: index + 1 }),
         el('td', { class: 'mono', text: record.subnet }),
@@ -2418,10 +2444,9 @@ dialog p { margin: 0; color: var(--text-secondary); }
         el('td', { class: 'num' }, failures > 0
           ? el('span', { class: 'chip warn plain', text: `${failures} / ${data.evictThreshold}` })
           : el('span', { class: 'muted', text: '0' })),
-        el('td', { class: 'muted', text: record.addedAt ? fmtDateTime(record.addedAt) : '—', title: record.addedAt ? null : '旧版缓存文件未记录加入时间' }),
-        el('td', null, index < data.sampleCount
-          ? el('span', { class: 'chip good' }, icon('check'), '抽样')
-          : el('span', { class: 'muted', text: '候补' })),
+        el('td', { class: 'num' }, unselectedNode),
+        el('td', { class: 'muted', text: verifiedText, title: verifiedParts.join(' · ') || null }),
+        el('td', null, sampleBadge),
         el('td', { class: 'actions-cell' }, el('span', { class: 'row-actions' }, probe, remove)));
     }));
   }
