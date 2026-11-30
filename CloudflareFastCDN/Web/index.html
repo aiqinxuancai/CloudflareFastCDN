@@ -271,6 +271,7 @@ main { max-width: 1440px; margin: 0 auto; padding: 24px 28px 56px; display: grid
 .rank-card.missing { background: transparent; border-style: dashed; }
 .rank-card.missing::before { opacity: .35; }
 .rank-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rank-head-right { display: inline-flex; align-items: center; gap: 6px; }
 .rank-ip { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 18px; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .rank-card.missing .rank-ip { font-family: var(--font); font-size: 15px; font-weight: 500; color: var(--text-secondary); }
 .rank-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
@@ -341,7 +342,37 @@ td.empty, .empty { color: var(--text-muted); padding: 28px 0; text-align: center
 .inline-add input:hover { border-color: var(--border-strong); }
 .inline-add input:focus { outline: none; border-color: var(--accent); background: var(--surface-1); box-shadow: 0 0 0 3px var(--accent-soft); }
 .chip.accent { background: var(--accent-soft); color: var(--text-primary); }
-td.actions-cell { width: 1%; padding-top: 4px; padding-bottom: 4px; }
+td.actions-cell { width: 1%; padding-top: 4px; padding-bottom: 4px; white-space: nowrap; }
+.row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; white-space: nowrap; }
+
+/* ---------- 快捷测速与指定 IP ---------- */
+.quick-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.quick-bar input {
+  flex: 1 1 240px; min-width: 180px; height: 34px; padding: 0 10px;
+  font-family: var(--mono); font-size: 13px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary);
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+.quick-bar input:hover { border-color: var(--border-strong); }
+.quick-bar input:focus { outline: none; border-color: var(--accent); background: var(--surface-1); box-shadow: 0 0 0 3px var(--accent-soft); }
+.quick-bar select, .inline-rank-select {
+  font: inherit; font-size: 13px; height: 34px; padding: 0 10px; cursor: pointer;
+  border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary);
+  transition: border-color .15s, box-shadow .15s;
+}
+.inline-rank-select { height: 28px; padding: 0 8px; }
+.quick-bar select:hover:not(:disabled), .inline-rank-select:hover:not(:disabled) { border-color: var(--border-strong); }
+.quick-bar select:focus, .inline-rank-select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.quick-bar select:disabled, .inline-rank-select:disabled { opacity: .55; cursor: not-allowed; }
+.quick-divider { width: 1px; height: 22px; background: var(--border); margin: 0 2px; }
+.quick-summary {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 14px 0 8px; font-size: 12.5px; color: var(--text-muted);
+}
+.card.flash { box-shadow: 0 0 0 2px var(--accent), var(--shadow-sm); transition: box-shadow .3s; }
+@media (max-width: 720px) {
+  .quick-divider { display: none; }
+}
 
 /* ---------- 优选流程 ---------- */
 .run-meta { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-bottom: 14px; }
@@ -582,6 +613,7 @@ dialog p { margin: 0; color: var(--text-secondary); }
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 10v10"/></symbol>
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></symbol>
   <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M2 2l20 20M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2.3-1.6M12 20h.01"/></symbol>
 </svg>
 
@@ -644,6 +676,45 @@ dialog p { margin: 0; color: var(--text-secondary); }
         <span class="sub">DNS 记录当前指向的优选结果</span>
       </div>
       <div id="assignedGrid" class="rank-grid"></div>
+    </section>
+
+    <section class="card" id="quickToolsCard">
+      <div class="section-head">
+        <h2>快捷 HTTP 测速与指定 IP</h2>
+        <span class="sub">测试单个 IP、CIDR 网段或子网缓存随机 IP 的 HTTP 延迟，并一键应用到 Top1 ~ TopN</span>
+        <span class="tools">
+          <button type="button" class="btn sm" id="btnQuickCacheProbe"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>从子网缓存随机测速</button>
+        </span>
+      </div>
+      <form id="quickProbeForm" class="quick-bar" novalidate>
+        <input type="text" id="quickTarget" spellcheck="false" autocomplete="off" placeholder="IP 或 CIDR，例如 104.16.1.23 或 104.16.1.0/24" aria-label="目标 IP 或 CIDR 网段">
+        <select id="quickCount" aria-label="抽样数量" title="CIDR 网段或子网缓存随机抽测的 IP 数量">
+          <option value="1">抽测 1 个</option>
+          <option value="3" selected>抽测 3 个</option>
+          <option value="5">抽测 5 个</option>
+          <option value="10">抽测 10 个</option>
+        </select>
+        <select id="quickProbes" aria-label="单 IP 检测次数" title="每个 IP 发送的 HTTP 请求次数">
+          <option value="1" selected>测 1 次</option>
+          <option value="3">测 3 次</option>
+        </select>
+        <button type="submit" class="btn primary" id="btnQuickProbe"><svg class="i" aria-hidden="true"><use href="#i-gauge"/></svg><span class="label">测试延迟</span></button>
+        <span class="quick-divider" aria-hidden="true"></span>
+        <select id="quickRank" aria-label="目标名次" title="快捷修改的目标 Top 名次"></select>
+        <button type="button" class="btn" id="btnQuickDirectAssign" title="将输入框中的单个 IP 直接更新到所选 Top 名次的 DNS 记录"><svg class="i" aria-hidden="true"><use href="#i-swap"/></svg><span class="label">设为 Top1</span></button>
+      </form>
+      <div id="quickResultsWrap" hidden>
+        <div class="quick-summary">
+          <span id="quickSummaryText"></span>
+          <button type="button" class="btn sm ghost" id="btnQuickClear"><svg class="i" aria-hidden="true"><use href="#i-eraser"/></svg>清空结果</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>IP</th><th>来源</th><th class="num">HTTP 成功</th><th class="num">HTTP 延迟</th><th>结果</th><th class="num">快捷应用</th></tr></thead>
+            <tbody id="quickResultBody"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <div class="filters" role="group" aria-label="时间范围">
@@ -1076,10 +1147,10 @@ dialog p { margin: 0; color: var(--text-secondary); }
     setButtonLabel($('btnRevalidate'), status.pendingAction === 'revalidate' ? '复检已排队' : '立即复检');
 
     const top1 = status.assignedIps.find((item) => item.rank === 1) || status.assignedIps[0];
-    const top1Delay = top1 ? top1.lastDelayMs ?? top1.baselineMs : null;
+    const top1Delay = top1 ? (top1.lastDelayMs ?? (top1.baselineMs > 0 ? top1.baselineMs : null)) : null;
     if (top1Delay != null) setMetric($('tileTop1'), fmtMsNumber(top1Delay), 'ms');
     else $('tileTop1').textContent = '—';
-    $('tileTop1Meta').textContent = top1 ? `${top1.ip} · 基线 ${fmtMs(top1.baselineMs)}` : '暂无已分配 IP';
+    $('tileTop1Meta').textContent = top1 ? `${top1.ip} · 基线 ${top1.baselineMs > 0 ? fmtMs(top1.baselineMs) : '待建立'}` : '暂无已分配 IP';
 
     $('tileRuns').textContent = String(status.completedRuns);
     $('tileRunsMeta').textContent = status.lastRunFinishedAt
@@ -1087,6 +1158,7 @@ dialog p { margin: 0; color: var(--text-secondary); }
       : `服务已运行 ${fmtDuration(serverNow() - new Date(status.startedAt).getTime())}`;
 
     renderAssigned(status);
+    syncQuickTools(status);
     tick();
   }
 
@@ -1154,22 +1226,37 @@ dialog p { margin: 0; color: var(--text-secondary); }
       return;
     }
 
+    const canManualAssign = !(status.phase === 'not-configured' || (PHASES[status.phase] && PHASES[status.phase].busy));
+    const configuredRanks = new Set(status.domainGroups.map((group) => group.rank));
+
     grid.replaceChildren(...ordered.map((rank) => {
       const item = status.assignedIps.find((entry) => entry.rank === rank);
       const card = el('article', { class: `rank-card${item ? '' : ' missing'}`, style: `--rank-color:${rankColor(rank)}` });
+      let swapBtn = null;
+      if (configuredRanks.has(rank)) {
+        swapBtn = el('button', {
+          type: 'button',
+          class: 'btn ghost sm',
+          title: `快捷修改 Top${rank} 的 IP`,
+          disabled: canManualAssign ? null : ''
+        }, icon('swap'), '更换');
+        swapBtn.addEventListener('click', () => focusQuickAssign(rank));
+      }
       if (!item) {
         card.append(
-          el('div', { class: 'rank-head' }, rankKey(rank), el('span', { class: 'chip warn' }, icon('alert'), '未分配')),
+          el('div', { class: 'rank-head' }, rankKey(rank),
+            el('span', { class: 'rank-head-right' }, el('span', { class: 'chip warn' }, icon('alert'), '未分配'), swapBtn)),
           el('div', { class: 'rank-ip', text: '暂无独立分配的 IP' }),
-          el('p', { class: 'rank-note', text: '该名次已配置域名，但上一轮可用 IP 不足或 DNS 更新失败；下一个周期会单独为它补齐分配。' }),
+          el('p', { class: 'rank-note', text: '该名次已配置域名，但上一轮可用 IP 不足或 DNS 更新失败；下一个周期会单独为它补齐分配，也可以立即手动指定。' }),
           domainChips(status, rank));
         return card;
       }
       card.append(
-        el('div', { class: 'rank-head' }, rankKey(rank), statusBadge(item.lastCheckOk, '正常', '检查失败')),
+        el('div', { class: 'rank-head' }, rankKey(rank),
+          el('span', { class: 'rank-head-right' }, statusBadge(item.lastCheckOk, '正常', '检查失败'), swapBtn)),
         el('div', { class: 'rank-ip' }, el('span', { text: item.ip }), copyButton(item.ip)),
         el('dl', { class: 'rank-metrics' },
-          el('div', null, el('dt', { text: '基线延迟' }), el('dd', { text: fmtMs(item.baselineMs) })),
+          el('div', null, el('dt', { text: '基线延迟' }), el('dd', { text: item.baselineMs > 0 ? fmtMs(item.baselineMs) : '待建立' })),
           el('div', null, el('dt', { text: '最近延迟' }), el('dd', { text: fmtMs(item.lastDelayMs) })),
           el('div', null, el('dt', { text: '最近检查' }),
             el('dd', { text: item.lastCheckedAt ? fmtAgo(item.lastCheckedAt) : '—', title: item.lastCheckedAt ? fmtDateTime(item.lastCheckedAt) : null }))),
@@ -1177,6 +1264,240 @@ dialog p { margin: 0; color: var(--text-secondary); }
       return card;
     }));
   }
+
+  // ---------- 快捷 HTTP 测速与指定 IP ----------
+  const IPV4_RE = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+  const quickState = {
+    ranks: [],
+    ranksKey: '',
+    selectedRank: 1,
+    probing: false,
+    assigning: false,
+    lastResponse: null
+  };
+
+  function canQuickAssign() {
+    const status = state.status;
+    if (!status || quickState.ranks.length === 0 || quickState.assigning) return false;
+    const phase = PHASES[status.phase];
+    return status.phase !== 'not-configured' && !(phase && phase.busy);
+  }
+
+  function updateQuickResultAvailability() {
+    const assignable = canQuickAssign();
+    for (const node of $('quickResultBody').querySelectorAll('button[data-assign], select.inline-rank-select')) {
+      node.disabled = !assignable;
+    }
+  }
+
+  function syncQuickTools(status) {
+    const ranks = [...new Set(status.domainGroups.map((group) => group.rank))].sort((a, b) => a - b);
+    const ranksKey = ranks.join(',');
+    const ranksChanged = ranksKey !== quickState.ranksKey;
+    quickState.ranks = ranks;
+    quickState.ranksKey = ranksKey;
+
+    const select = $('quickRank');
+    if (ranks.length === 0) {
+      if (ranksChanged || select.options.length === 0) {
+        select.replaceChildren(el('option', { value: '', text: '未配置排名' }));
+      }
+      select.disabled = true;
+    } else {
+      if (!ranks.includes(quickState.selectedRank)) quickState.selectedRank = ranks[0];
+      if (ranksChanged || select.options.length !== ranks.length) {
+        select.replaceChildren(...ranks.map((rank) => el('option', { value: String(rank), text: `Top${rank}` })));
+      }
+      select.value = String(quickState.selectedRank);
+      select.disabled = false;
+    }
+
+    const assignable = canQuickAssign();
+    const directBtn = $('btnQuickDirectAssign');
+    directBtn.disabled = !assignable;
+    setButtonLabel(directBtn, ranks.length > 0 ? `设为 Top${quickState.selectedRank}` : '直接应用');
+
+    if (quickState.lastResponse) {
+      if (ranksChanged) renderQuickResults();
+      else updateQuickResultAvailability();
+    }
+  }
+
+  function focusQuickAssign(rank) {
+    quickState.selectedRank = rank;
+    if (state.status) syncQuickTools(state.status);
+    for (const rowSelect of $('quickResultBody').querySelectorAll('select.inline-rank-select')) {
+      rowSelect.value = String(rank);
+    }
+    const card = $('quickToolsCard');
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.add('flash');
+    setTimeout(() => card.classList.remove('flash'), 900);
+    const input = $('quickTarget');
+    input.focus();
+    input.select();
+  }
+
+  async function runQuickProbe(mode, targetOverride) {
+    if (quickState.probing) return;
+    const target = targetOverride != null ? targetOverride : $('quickTarget').value.trim();
+    if (mode === 'target' && !target) {
+      showToast(false, '请输入 IPv4 地址或 CIDR 网段，例如 104.16.1.23 或 104.16.1.0/24');
+      $('quickTarget').focus();
+      return;
+    }
+
+    const count = Number($('quickCount').value) || 3;
+    const probes = Number($('quickProbes').value) || 1;
+    quickState.probing = true;
+    $('btnQuickProbe').disabled = true;
+    $('btnQuickCacheProbe').disabled = true;
+    setButtonLabel($('btnQuickProbe'), '测速中…');
+
+    try {
+      const response = await api('/api/tools/http-probe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CFCDN-Action': '1' },
+        body: JSON.stringify({ mode, target: mode === 'target' ? target : null, count, probes })
+      });
+      const result = await response.json().catch(() => ({ ok: false, message: `HTTP ${response.status}` }));
+      if (!result.ok) {
+        showToast(false, result.message || '测速失败');
+        return;
+      }
+      quickState.lastResponse = result;
+      renderQuickResults();
+      showToast(true, result.message);
+    } catch (error) {
+      showToast(false, `测速请求失败：${error.message}`);
+    } finally {
+      quickState.probing = false;
+      $('btnQuickProbe').disabled = false;
+      $('btnQuickCacheProbe').disabled = false;
+      setButtonLabel($('btnQuickProbe'), '测试延迟');
+    }
+  }
+
+  async function assignRankIp(rank, ip, delayMs, requireConfirm) {
+    if (quickState.assigning) return;
+    if (requireConfirm) {
+      const ok = await confirmAction(
+        `确认将 Top${rank} 修改为 ${ip}？`,
+        '该 IP 刚刚的 HTTP 测速未通过，仍要强制更新 DNS 记录吗？',
+        `强制设为 Top${rank}`
+      );
+      if (!ok) return;
+    }
+
+    quickState.assigning = true;
+    if (state.status) syncQuickTools(state.status);
+    try {
+      const response = await api('/api/assigned/assign', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CFCDN-Action': '1' },
+        body: JSON.stringify({ rank, ip, delayMs: delayMs != null && delayMs > 0 ? delayMs : null })
+      });
+      const result = await response.json().catch(() => ({ ok: false, message: `HTTP ${response.status}` }));
+      showToast(result.ok, result.message || (result.ok ? '已更新' : '更新失败'));
+      if (result.ok) {
+        await refreshStatus().catch(() => {});
+      }
+    } catch (error) {
+      showToast(false, `更新失败：${error.message}`);
+    } finally {
+      quickState.assigning = false;
+      if (state.status) syncQuickTools(state.status);
+    }
+  }
+
+  function renderQuickResults() {
+    const wrap = $('quickResultsWrap');
+    const data = quickState.lastResponse;
+    if (!data || !data.results || data.results.length === 0) {
+      wrap.hidden = true;
+      return;
+    }
+
+    wrap.hidden = false;
+    $('quickSummaryText').textContent = data.probeUrl
+      ? `${data.message} · 测试地址 ${data.probeUrl}（按延迟从低到高排序）`
+      : data.message;
+
+    const assignable = canQuickAssign();
+    const ranks = quickState.ranks;
+    const body = $('quickResultBody');
+    body.replaceChildren(...data.results.map((item, index) => {
+      const actionCell = el('div', { class: 'row-actions' });
+      if (ranks.length === 0) {
+        actionCell.append(el('span', { class: 'muted', text: '未配置排名' }));
+      } else if (ranks.length === 1) {
+        const rank = ranks[0];
+        const btn = el('button', {
+          type: 'button',
+          class: `btn sm${item.success && index === 0 ? ' primary' : ''}`,
+          'data-assign': '1',
+          disabled: assignable ? null : ''
+        }, icon('swap'), `设为 Top${rank}`);
+        btn.addEventListener('click', () => assignRankIp(rank, item.ip, item.delayMs, !item.success));
+        actionCell.append(btn);
+      } else {
+        const rowSelect = el('select', { class: 'inline-rank-select', 'aria-label': `选择应用 ${item.ip} 的名次` },
+          ...ranks.map((rank) => el('option', { value: String(rank), text: `Top${rank}` })));
+        rowSelect.value = String(quickState.selectedRank);
+        rowSelect.disabled = !assignable;
+        const btn = el('button', {
+          type: 'button',
+          class: `btn sm${item.success && index === 0 ? ' primary' : ''}`,
+          'data-assign': '1',
+          disabled: assignable ? null : ''
+        }, icon('swap'), '应用');
+        btn.addEventListener('click', () => assignRankIp(Number(rowSelect.value), item.ip, item.delayMs, !item.success));
+        actionCell.append(rowSelect, btn);
+      }
+
+      return el('tr', null,
+        el('td', { class: 'muted', text: index + 1 }),
+        el('td', null, el('span', { class: 'row-actions' }, el('span', { class: 'mono', text: item.ip }), copyButton(item.ip))),
+        el('td', null, el('span', { class: 'chip plain', text: item.source })),
+        el('td', { class: 'num', text: `${item.successCount}/${item.totalProbes}` }),
+        el('td', { class: 'num', text: fmtMs(item.delayMs) }),
+        el('td', null, statusBadge(item.success, '通过', '失败'),
+          item.error ? el('span', { class: 'err-text', text: item.error }) : null),
+        el('td', { class: 'num actions-cell' }, actionCell));
+    }));
+  }
+
+  $('quickRank').addEventListener('change', () => {
+    quickState.selectedRank = Number($('quickRank').value) || 1;
+    if (state.status) syncQuickTools(state.status);
+    for (const rowSelect of $('quickResultBody').querySelectorAll('select.inline-rank-select')) {
+      rowSelect.value = String(quickState.selectedRank);
+    }
+  });
+
+  $('quickProbeForm').addEventListener('submit', (event) => {
+    event.preventDefault();
+    runQuickProbe('target');
+  });
+
+  $('btnQuickCacheProbe').addEventListener('click', () => {
+    runQuickProbe('cache');
+  });
+
+  $('btnQuickDirectAssign').addEventListener('click', () => {
+    const ip = $('quickTarget').value.trim();
+    if (!IPV4_RE.test(ip)) {
+      showToast(false, '请输入单个 IPv4 地址，或先点击「测试延迟」从网段中挑选 IP');
+      $('quickTarget').focus();
+      return;
+    }
+    assignRankIp(quickState.selectedRank, ip, null, false);
+  });
+
+  $('btnQuickClear').addEventListener('click', () => {
+    quickState.lastResponse = null;
+    renderQuickResults();
+  });
 
   /** Top1 迷你趋势：弱化色折线，最新一点用强调色 */
   function renderTop1Spark() {
@@ -2075,6 +2396,12 @@ dialog p { margin: 0; color: var(--text-secondary); }
     }
 
     body.replaceChildren(...subnets.map((record, index) => {
+      const probe = el('button', { type: 'button', class: 'btn ghost sm', title: `从 ${record.subnet} 随机抽测 HTTP 延迟`, 'aria-label': `抽测 ${record.subnet}` }, icon('gauge'), '抽测');
+      probe.addEventListener('click', () => {
+        $('quickTarget').value = record.subnet;
+        $('quickToolsCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        runQuickProbe('target', record.subnet);
+      });
       const remove = el('button', { type: 'button', class: 'btn ghost icon sm', title: '从缓存中删除', 'aria-label': `删除 ${record.subnet}` }, icon('trash'));
       remove.addEventListener('click', () => {
         remove.disabled = true;
@@ -2095,7 +2422,7 @@ dialog p { margin: 0; color: var(--text-secondary); }
         el('td', null, index < data.sampleCount
           ? el('span', { class: 'chip good' }, icon('check'), '抽样')
           : el('span', { class: 'muted', text: '候补' })),
-        el('td', { class: 'actions-cell' }, remove));
+        el('td', { class: 'actions-cell' }, el('span', { class: 'row-actions' }, probe, remove)));
     }));
   }
 

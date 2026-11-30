@@ -133,6 +133,14 @@ namespace CloudflareFastCDN.Web
             {
                 return await HandleSubnetEdit(context, SubnetCacheApi.Remove);
             });
+            app.MapPost("/api/tools/http-probe", async (HttpContext context) =>
+            {
+                return await HandleQuickProbe(context);
+            });
+            app.MapPost("/api/assigned/assign", async (HttpContext context) =>
+            {
+                return await HandleManualAssign(context);
+            });
 
             try
             {
@@ -197,6 +205,78 @@ namespace CloudflareFastCDN.Web
                 response,
                 WebJsonContext.Default.SubnetActionResponse,
                 statusCode: response.Ok ? StatusCodes.Status200OK : StatusCodes.Status400BadRequest);
+        }
+
+        private static async Task<IResult> HandleQuickProbe(HttpContext context)
+        {
+            if (!context.Request.Headers.ContainsKey(ActionHeaderName))
+            {
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            }
+
+            QuickHttpProbeRequest? request;
+            try
+            {
+                request = await JsonSerializer.DeserializeAsync(context.Request.Body, WebJsonContext.Default.QuickHttpProbeRequest, context.RequestAborted);
+            }
+            catch (JsonException)
+            {
+                request = null;
+            }
+
+            if (request == null)
+            {
+                return Results.BadRequest();
+            }
+
+            try
+            {
+                var response = await QuickToolsApi.ProbeAsync(request, context.RequestAborted);
+                return Results.Json(
+                    response,
+                    WebJsonContext.Default.QuickHttpProbeResponse,
+                    statusCode: response.Ok ? StatusCodes.Status200OK : StatusCodes.Status400BadRequest);
+            }
+            catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+            {
+                return Results.StatusCode(StatusCodes.Status499ClientClosedRequest);
+            }
+        }
+
+        private static async Task<IResult> HandleManualAssign(HttpContext context)
+        {
+            if (!context.Request.Headers.ContainsKey(ActionHeaderName))
+            {
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            }
+
+            ManualAssignRequest? request;
+            try
+            {
+                request = await JsonSerializer.DeserializeAsync(context.Request.Body, WebJsonContext.Default.ManualAssignRequest, context.RequestAborted);
+            }
+            catch (JsonException)
+            {
+                request = null;
+            }
+
+            if (request == null)
+            {
+                return Results.BadRequest();
+            }
+
+            try
+            {
+                var (statusCode, response) = await QuickToolsApi.AssignAsync(request, context.RequestAborted);
+                return Results.Json(
+                    response,
+                    WebJsonContext.Default.ManualAssignResponse,
+                    statusCode: statusCode);
+            }
+            catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+            {
+                return Results.StatusCode(StatusCodes.Status499ClientClosedRequest);
+            }
         }
 
         private static bool IsAuthorized(HttpRequest request)

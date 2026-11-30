@@ -34,7 +34,7 @@
 - **任意域名、任意名次**：域名按 DNS 服务商管理，在「更新排名」中拖动即可把任意域名放到 Top1 ~ Top8 的任意名次
 - **只换坏掉的那个**：定期复检全部已分配 IP，只为延迟异常或失联的名次重新优选，正常的 IP 和基线保持不动
 - **三家 DNS 服务商**：Cloudflare、腾讯云 DNSPod、阿里云解析可以同时使用，自动创建或更新 A 记录
-- **Web 管理面板**：实时状态、延迟趋势图、每轮优选的完整过程、子网缓存管理、运行日志，以及全部设置项；支持浅色 / 深色主题和登录密码
+- **Web 管理面板**：实时状态、延迟趋势图、每轮优选的完整过程、子网缓存管理、快捷 HTTP 测速与手动指定 Top1 ~ TopN IP、运行日志，以及全部设置项；支持浅色 / 深色主题和登录密码
 - **一个配置文件**：全部设置保存在 `settings.json`，页面修改即时写回；旧版的环境变量配置会在首次启动时自动迁移
 - **开箱即用**：提供 Docker 镜像与 Windows / Linux 原生 AOT 可执行文件
 
@@ -166,7 +166,8 @@ flowchart LR
 - **首次启动预检**：解析所有已排名域名的 A 记录，对去重后的每个 IPv4 地址做一次 HTTP 检查，并以检查延迟作为后续复检的初始基线。任一域名解析失败、没有 IPv4 地址或检查失败时立即全量优选；全部正常时不改写 DNS，直接进入等待周期。启用 `schedule.forceInitialFullSelection` 可让首次启动必定全量优选。
 - **两轮 ICMP**：第 1 轮默认 4 次 Ping、0 丢包（`selection.firstRoundPingCount` / `selection.firstRoundMaxPacketLoss`）；第 2 轮默认选取本轮实际抽样数量的前 25%（向上取整，如抽样 400 个时取 100 个，可通过 `selection.secondRoundCandidatePercent` 调整），默认 5 次 Ping、0 丢包（`selection.secondRoundPingCount` / `selection.secondRoundMaxPacketLoss`）。
 - **最终候选**：共 `selection.httpCandidateCount` 个，其中 `selection.cachedCandidateCount` 个名额留给子网缓存（从延迟最低的缓存子网中各随机取一个 IP，通过 TCP Ping 即入选），其余取第二轮 ICMP 的靠前结果；缓存通过的 IP 不足时由 ICMP 结果补足。
-- **子网缓存**：每轮 Top1 所在的 `/24` 子网会被缓存（默认最多 `10` 个，可通过 `selection.maxCachedSubnets` 调整，按延迟排序），连续多次 TCP Ping 失败（默认 `3` 次，`selection.subnetEvictThreshold`）的子网自动移除。概览页的「子网缓存」可以查看全部子网，并手动添加（输入 `/24` 子网或子网内任意 IP，须在 IP 网段列表内）或删除；手动添加的子网固定排在最前，每轮优先抽样，不会因缓存已满被挤出。
+- **子网缓存**：每轮 Top1 所在的 `/24` 子网会被缓存（默认最多 `10` 个，可通过 `selection.maxCachedSubnets` 调整，按延迟排序），连续多次 TCP Ping 失败（默认 `3` 次，`selection.subnetEvictThreshold`）的子网自动移除。概览页的「子网缓存」可以查看全部子网，并手动添加（输入 `/24` 子网或子网内任意 IP，须在 IP 网段列表内）、删除或单行一键随机抽测 HTTP 延迟；手动添加的子网固定排在最前，每轮优先抽样，不会因缓存已满被挤出。
+- **快捷测速与手动指定 IP**：概览页支持输入单个 IPv4、任意 IPv4 CIDR 网段，或从子网缓存随机抽样测试 HTTP 延迟（结果按延迟升序排列），并支持一键将测得或手动输入的 IP 直接应用到 Top1 ~ TopN（立即更新对应名次的 DNS 记录并同步基线延迟与复检状态）。
 - **HTTP 验证**：浏览器导航风格的 `GET` 请求，优先 HTTP/2，只读取响应头；默认每个候选探测 3 次、至少成功 2 次（`http.probeCount` / `http.minSuccessCount`）；收到 `HTTP 403 Forbidden (GET)` 或超时会立即跳过当前节点，收到 `HTTP 429` 或测速超时等会触发退避暂停（默认 300 秒，`http.backoffPauseSec`）。
 - **复检**：等待结束后按「复检参数」中的检测次数与间隔复检全部已分配 IP，不会在第一个异常处停止。默认动态延迟阈值为 `max(300ms, 当前基线 × 2)`（可通过 `revalidation.delayMultiplier` / `revalidation.minDelayThresholdMs` 调整，倍率设为 `0` 可关闭动态阈值），也可以通过 `revalidation.maxDelayMs` 设置最大允许 HTTP 延迟上限（大于该值即触发优选）；HTTP 失败、错误码或超时同样视为异常；复检通过且延迟低于基线时会下调基线。
 - **局部优选**：只为异常 IP 对应的域名重新优选并更新 DNS，排除当前已分配的 IP；新 IP 不足或 DNS 更新失败时保留原分配，下个周期继续。通过验证的 IP 少于最高名次时，缺少的名次同样在下个周期补齐。

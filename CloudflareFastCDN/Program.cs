@@ -9,8 +9,44 @@ namespace CloudflareFastCDN
 {
     internal class Program
     {
+        private static readonly SemaphoreSlim SelectionWorkLock = new(1, 1);
+        private static SelectionResult _currentSelection = SelectionResult.Empty;
         private static DnsSetup? _dnsSetup;
         private static int _dnsSetupVersion = -1;
+
+        internal static SemaphoreSlim SelectionLock => SelectionWorkLock;
+
+        internal static SelectionResult CurrentSelection
+        {
+            get => Volatile.Read(ref _currentSelection);
+            set => Volatile.Write(ref _currentSelection, value);
+        }
+
+        private static async Task ExecuteWithSelectionLockAsync(Func<Task> action)
+        {
+            await SelectionWorkLock.WaitAsync();
+            try
+            {
+                await action();
+            }
+            finally
+            {
+                SelectionWorkLock.Release();
+            }
+        }
+
+        private static async Task<T> ExecuteWithSelectionLockAsync<T>(Func<Task<T>> action)
+        {
+            await SelectionWorkLock.WaitAsync();
+            try
+            {
+                return await action();
+            }
+            finally
+            {
+                SelectionWorkLock.Release();
+            }
+        }
 
         static void Main(string[] args)
         {
@@ -39,25 +75,32 @@ namespace CloudflareFastCDN
             }
 
             var dnsSetup = await GetDnsSetup();
-            SelectionResult selection;
-            if (AppConfig.ForceInitialFullSelection)
+            await ExecuteWithSelectionLockAsync(async () =>
             {
-                Console.WriteLine("已启用「启动时强制全量优选」，首次启动直接进行全量优选");
-                selection = await SingleSelect(dnsSetup, "首次启动");
-            }
-            else
-            {
-                selection = await TryCreateInitialSelectionFromDomains(dnsSetup)
-                    ?? await SingleSelect(dnsSetup, "首次启动");
-            }
+                if (AppConfig.ForceInitialFullSelection)
+                {
+                    Console.WriteLine("已启用「启动时强制全量优选」，首次启动直接进行全量优选");
+                    CurrentSelection = await SingleSelect(dnsSetup, "首次启动");
+                }
+                else
+                {
+                    CurrentSelection = await TryCreateInitialSelectionFromDomains(dnsSetup)
+                        ?? await SingleSelect(dnsSetup, "首次启动");
+                }
+            });
 
             while (true)
             {
-                var request = await WaitForNextSelection(selection);
+                var request = await WaitForNextSelection();
                 if (request != null)
                 {
-                    selection = await SingleSelect(await GetDnsSetup(), request.Trigger,
-                        request.FailedIps == null ? null : selection, request.FailedIps);
+                    var nextDnsSetup = await GetDnsSetup();
+                    await ExecuteWithSelectionLockAsync(async () =>
+                    {
+                        var current = CurrentSelection;
+                        CurrentSelection = await SingleSelect(nextDnsSetup, request.Trigger,
+                            request.FailedIps == null ? null : current, request.FailedIps);
+                    });
                 }
             }
         }
@@ -237,8 +280,9 @@ namespace CloudflareFastCDN
 
         /// <summary>
         /// 等待下一周期；返回优选请求，返回 null 表示本周期无需更换IP。
+        /// 等待期间若用户通过 Web 页面手动修改了已分配 IP，会始终读取最新的 <see cref="CurrentSelection"/>。
         /// </summary>
-        private static async Task<SelectionRequest?> WaitForNextSelection(SelectionResult selection)
+        private static async Task<SelectionRequest?> WaitForNextSelection()
         {
             // 配置加载时已保证检测周期至少为1分钟
             var runMinutes = AppConfig.RunMinutes;
@@ -246,23 +290,24 @@ namespace CloudflareFastCDN
             var nextRunAt = TimestampedConsole.Now.Add(regularInterval);
             DashboardState.SetWaiting(nextRunAt);
 
+            var initialSelection = CurrentSelection;
             if (!AppConfig.EnableSupplementalHttpCheck)
             {
-                Console.WriteLine(selection.AssignedIps.Count == 0
+                Console.WriteLine(initialSelection.AssignedIps.Count == 0
                     ? $"等待{runMinutes}分钟；本轮没有已分配IP，到期后重新优选"
-                    : $"等待{runMinutes}分钟；{DescribeExpiryAction(selection)}");
+                    : $"等待{runMinutes}分钟；{DescribeExpiryAction(initialSelection)}");
                 var request = await RuntimeControl.WaitAsync(regularInterval);
-                return await HandleWaitFinished(selection, request);
+                return await ExecuteWithSelectionLockAsync(() => HandleWaitFinished(CurrentSelection, request));
             }
 
             var initialSupplementalMinutes = AppConfig.SupplementalHttpCheckIntervalMinutes;
-            if (selection.AssignedIps.Count == 0)
+            if (initialSelection.AssignedIps.Count == 0)
             {
                 Console.WriteLine($"等待{runMinutes}分钟；本轮没有可用IP，将在{initialSupplementalMinutes}分钟后触发重新优选");
             }
             else
             {
-                Console.WriteLine($"等待{runMinutes}分钟；期间每{initialSupplementalMinutes}分钟对 {selection.AssignedIps[0].IP} 进行补充HTTP检查，{DescribeExpiryAction(selection)}");
+                Console.WriteLine($"等待{runMinutes}分钟；期间每{initialSupplementalMinutes}分钟对 {initialSelection.AssignedIps[0].IP} 进行补充HTTP检查，{DescribeExpiryAction(initialSelection)}");
             }
 
             while (true)
@@ -270,7 +315,7 @@ namespace CloudflareFastCDN
                 var remaining = nextRunAt - TimestampedConsole.Now;
                 if (remaining <= TimeSpan.Zero)
                 {
-                    return await HandleWaitFinished(selection, ManualRequest.None);
+                    return await ExecuteWithSelectionLockAsync(() => HandleWaitFinished(CurrentSelection, ManualRequest.None));
                 }
 
                 var supplementalInterval = TimeSpan.FromMinutes(AppConfig.SupplementalHttpCheckIntervalMinutes);
@@ -281,25 +326,36 @@ namespace CloudflareFastCDN
 
                 if (request.Command != ManualCommand.None || TimestampedConsole.Now >= nextRunAt)
                 {
-                    return await HandleWaitFinished(selection, request);
+                    return await ExecuteWithSelectionLockAsync(() => HandleWaitFinished(CurrentSelection, request));
                 }
 
-                if (selection.AssignedIps.Count == 0)
+                var supplementalResult = await ExecuteWithSelectionLockAsync(async () =>
                 {
-                    Console.WriteLine("本轮没有可用于补充HTTP检查的IP，触发重新优选并重新计时");
-                    return new SelectionRequest("无可用IP", new HashSet<IPAddress>());
-                }
+                    var latestSelection = CurrentSelection;
+                    if (latestSelection.AssignedIps.Count == 0)
+                    {
+                        Console.WriteLine("本轮没有可用于补充HTTP检查的IP，触发重新优选并重新计时");
+                        return new SelectionRequest("无可用IP", new HashSet<IPAddress>());
+                    }
 
-                var supplementalCheckCount = AppConfig.SupplementalHttpCheckCount;
-                DashboardState.SetPhase(DashboardPhase.SupplementalCheck, $"补充HTTP检查 {selection.AssignedIps[0].IP}");
-                var healthy = await RunSupplementalHttpCheck(selection.AssignedIps[0], supplementalCheckCount);
-                if (!healthy)
+                    var supplementalCheckCount = AppConfig.SupplementalHttpCheckCount;
+                    var topIp = latestSelection.AssignedIps[0];
+                    DashboardState.SetPhase(DashboardPhase.SupplementalCheck, $"补充HTTP检查 {topIp.IP}");
+                    var healthy = await RunSupplementalHttpCheck(topIp, supplementalCheckCount);
+                    if (!healthy)
+                    {
+                        Console.WriteLine($"补充HTTP检查连续{supplementalCheckCount}次失败，仅更换 {topIp.IP} 对应的域名分配并重新计时");
+                        return new SelectionRequest("补充检查失败", new HashSet<IPAddress> { topIp.IP });
+                    }
+
+                    DashboardState.SetWaiting(nextRunAt);
+                    return (SelectionRequest?)null;
+                });
+
+                if (supplementalResult != null)
                 {
-                    Console.WriteLine($"补充HTTP检查连续{supplementalCheckCount}次失败，仅更换 {selection.AssignedIps[0].IP} 对应的域名分配并重新计时");
-                    return new SelectionRequest("补充检查失败", new HashSet<IPAddress> { selection.AssignedIps[0].IP });
+                    return supplementalResult;
                 }
-
-                DashboardState.SetWaiting(nextRunAt);
             }
         }
 
@@ -373,9 +429,9 @@ namespace CloudflareFastCDN
                     ? GetAssignedDelayInvalidReason(assignedIp.BaselineDelay, averageDelay, revalidation)
                     : null;
                 var passed = result.success >= probeCount && delayInvalidReason == null;
-                var updatedBaseline = passed && averageDelay > TimeSpan.Zero && averageDelay < assignedIp.BaselineDelay
-                    ? averageDelay
-                    : assignedIp.BaselineDelay;
+                var shouldUpdateBaseline = passed && averageDelay > TimeSpan.Zero
+                    && (assignedIp.BaselineDelay <= TimeSpan.Zero || averageDelay < assignedIp.BaselineDelay);
+                var updatedBaseline = shouldUpdateBaseline ? averageDelay : assignedIp.BaselineDelay;
                 DashboardState.RecordCheck(
                     assignedIp.Rank,
                     assignedIp.IP.ToString(),
@@ -393,9 +449,11 @@ namespace CloudflareFastCDN
                     Console.WriteLine($"已分配IP复检延迟异常：Top{assignedIp.Rank} {assignedIp.IP} 当前{averageDelay.TotalMilliseconds:0.00}ms，{delayInvalidReason}，标记为待更换并继续复检");
                     failedIps.Add(assignedIp.IP);
                 }
-                else if (averageDelay > TimeSpan.Zero && averageDelay < assignedIp.BaselineDelay)
+                else if (shouldUpdateBaseline)
                 {
-                    Console.WriteLine($"已分配IP复检正常：Top{assignedIp.Rank} {assignedIp.IP} HTTP成功：{result.success}/{probeCount} 当前{averageDelay.TotalMilliseconds:0.00}ms，低于基线{assignedIp.BaselineDelay.TotalMilliseconds:0.00}ms，基线更新为当前值");
+                    Console.WriteLine(assignedIp.BaselineDelay <= TimeSpan.Zero
+                        ? $"已分配IP复检正常：Top{assignedIp.Rank} {assignedIp.IP} HTTP成功：{result.success}/{probeCount} 当前{averageDelay.TotalMilliseconds:0.00}ms，已建立基线延迟"
+                        : $"已分配IP复检正常：Top{assignedIp.Rank} {assignedIp.IP} HTTP成功：{result.success}/{probeCount} 当前{averageDelay.TotalMilliseconds:0.00}ms，低于基线{assignedIp.BaselineDelay.TotalMilliseconds:0.00}ms，基线更新为当前值");
                     assignedIp.BaselineDelay = averageDelay;
                 }
                 else
@@ -893,6 +951,169 @@ namespace CloudflareFastCDN
             }
 
             return new SelectionResult(assignedIps);
+        }
+
+        /// <summary>
+        /// 手动将指定名次（TopN）的域名 DNS 记录更新为指定 IP，并同步当前分配状态与面板数据。
+        /// 正在执行优选、复检或补充检查时拒绝并发修改。
+        /// </summary>
+        internal static async Task<(int StatusCode, ManualAssignResponse Response)> ManualAssignRankAsync(
+            int rank,
+            IPAddress ip,
+            double? delayMs,
+            CancellationToken cancellationToken,
+            Func<IPAddress, CancellationToken, Task<(bool success, TimeSpan delay, string error)>>? singlePingAsync = null,
+            DnsSetup? dnsSetupOverride = null)
+        {
+            if (!SelectionWorkLock.Wait(0))
+            {
+                return (StatusCodes.Status409Conflict, new ManualAssignResponse
+                {
+                    Ok = false,
+                    Rank = rank,
+                    Ip = ip.ToString(),
+                    Message = "当前正在执行优选、复检或补充检查，请等待完成后再手动修改 IP"
+                });
+            }
+
+            try
+            {
+                DnsSetup dnsSetup;
+                if (dnsSetupOverride != null)
+                {
+                    dnsSetup = dnsSetupOverride;
+                }
+                else if (!DnsSetup.TryCreate(SettingsManager.Current, out dnsSetup, out var configError))
+                {
+                    return (StatusCodes.Status409Conflict, new ManualAssignResponse
+                    {
+                        Ok = false,
+                        Rank = rank,
+                        Ip = ip.ToString(),
+                        Message = configError
+                    });
+                }
+
+                var rankTargets = dnsSetup.Targets.Where(target => target.Rank == rank).ToList();
+                if (rankTargets.Count == 0)
+                {
+                    return (StatusCodes.Status400BadRequest, new ManualAssignResponse
+                    {
+                        Ok = false,
+                        Rank = rank,
+                        Ip = ip.ToString(),
+                        Message = $"Top{rank} 尚未配置域名，请先在「设置 → 更新排名」中分配域名"
+                    });
+                }
+
+                TimeSpan baselineDelay;
+                string? probeNote = null;
+                if (delayMs.HasValue && delayMs.Value > 0)
+                {
+                    baselineDelay = TimeSpan.FromMilliseconds(delayMs.Value);
+                }
+                else
+                {
+                    var httpPing = new Httping();
+                    singlePingAsync ??= (address, ct) => httpPing.SinglePing(address, pauseAfterBackoff: false, ct);
+                    var probe = await singlePingAsync(ip, cancellationToken);
+                    if (probe.success && probe.delay > TimeSpan.Zero)
+                    {
+                        baselineDelay = probe.delay;
+                    }
+                    else
+                    {
+                        baselineDelay = TimeSpan.Zero;
+                        probeNote = $"HTTP 探测未通过（{FormatError(probe.error)}），基线将在下次复检时建立";
+                    }
+                }
+
+                var ipText = ip.ToString();
+                var updates = new List<DnsUpdateResult>();
+                var updatedTargets = new List<DnsTarget>();
+                foreach (var target in rankTargets)
+                {
+                    var provider = dnsSetup.Providers.First(item => item.ProviderName == target.ProviderName);
+                    var updated = false;
+                    try
+                    {
+                        Console.WriteLine($"开始手动更新[{provider.ProviderName}]域名 {target.Domain} {ipText}（Top{rank}）");
+                        updated = await provider.Manager.AddOrUpdateARecord(target.Domain, ipText);
+                        if (updated)
+                        {
+                            Console.WriteLine($"已完成手动更新[{provider.ProviderName}]域名 {target.Domain}");
+                            updatedTargets.Add(target);
+                        }
+                        else
+                        {
+                            Console.WriteLine($"手动更新[{provider.ProviderName}]域名失败 {target.Domain}");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine(ex.ToString());
+                    }
+
+                    updates.Add(new DnsUpdateResult
+                    {
+                        Provider = provider.ProviderName,
+                        Domain = target.Domain,
+                        Rank = rank,
+                        Ip = ipText,
+                        Success = updated
+                    });
+                }
+
+                if (updatedTargets.Count == 0)
+                {
+                    return (StatusCodes.Status502BadGateway, new ManualAssignResponse
+                    {
+                        Ok = false,
+                        Rank = rank,
+                        Ip = ipText,
+                        DnsUpdates = updates,
+                        Message = $"Top{rank} 的 {rankTargets.Count} 个域名 DNS 更新全部失败，未修改当前分配"
+                    });
+                }
+
+                var replacement = new SelectionResult(new[] { new AssignedIp(ip, baselineDelay, rank, updatedTargets) });
+                var merged = CurrentSelection.Merge(replacement);
+                CurrentSelection = merged;
+
+                double? measuredMs = baselineDelay > TimeSpan.Zero ? Math.Round(baselineDelay.TotalMilliseconds, 2) : null;
+                DashboardState.ApplyManualAssignment(
+                    rank,
+                    ipText,
+                    measuredMs,
+                    merged.AssignedIps.Select(item => (item.Rank, item.IP.ToString(), item.BaselineDelay.TotalMilliseconds)));
+
+                var summary = updatedTargets.Count == rankTargets.Count
+                    ? $"Top{rank} 已更新为 {ipText}（{updatedTargets.Count} 个域名）"
+                    : $"Top{rank} 部分域名已更新为 {ipText}（成功 {updatedTargets.Count}/{rankTargets.Count}）";
+                if (measuredMs.HasValue)
+                {
+                    summary += $"，基线延迟 {measuredMs.Value:0.##} ms";
+                }
+                else if (probeNote != null)
+                {
+                    summary += $"；{probeNote}";
+                }
+
+                Console.WriteLine($"Web管理页面手动修改 Top{rank} IP 完成：{summary}");
+                return (StatusCodes.Status200OK, new ManualAssignResponse
+                {
+                    Ok = true,
+                    Rank = rank,
+                    Ip = ipText,
+                    BaselineMs = measuredMs,
+                    DnsUpdates = updates,
+                    Message = summary
+                });
+            }
+            finally
+            {
+                SelectionWorkLock.Release();
+            }
         }
 
         private static TimeSpan GetRandomDelay(TimeSpan minDelay, TimeSpan maxDelay)

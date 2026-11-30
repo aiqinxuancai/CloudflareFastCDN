@@ -12,6 +12,11 @@ namespace CloudflareFastCDN.Web
     [JsonSerializable(typeof(SubnetCacheResponse))]
     [JsonSerializable(typeof(SubnetUpdateRequest))]
     [JsonSerializable(typeof(SubnetActionResponse))]
+    [JsonSerializable(typeof(QuickHttpProbeRequest))]
+    [JsonSerializable(typeof(QuickHttpProbeResponse))]
+    [JsonSerializable(typeof(QuickHttpProbeResult))]
+    [JsonSerializable(typeof(ManualAssignRequest))]
+    [JsonSerializable(typeof(ManualAssignResponse))]
     internal partial class WebJsonContext : JsonSerializerContext
     {
     }

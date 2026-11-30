@@ -164,6 +164,40 @@ namespace CloudflareFastCDN.Web
             }
         }
 
+        /// <summary>
+        /// 应用手动指定的 TopN IP，保留其他未改动名次的最近检查状态；若测得延迟则记录一条延迟采样。
+        /// </summary>
+        public static void ApplyManualAssignment(int rank, string ip, double? delayMs,
+            IEnumerable<(int Rank, string Ip, double BaselineMs)> currentAssignedIps)
+        {
+            lock (SyncRoot)
+            {
+                var now = DateTimeOffset.Now;
+                SetAssignedIps(currentAssignedIps, preserveCheckState: true);
+                var assigned = _assignedIps.FirstOrDefault(item => item.Rank == rank && item.Ip == ip);
+                if (assigned != null)
+                {
+                    assigned.BaselineMs = Round(delayMs ?? 0);
+                    assigned.LastDelayMs = Round(delayMs);
+                    assigned.LastCheckedAt = now;
+                    assigned.LastCheckOk = true;
+                }
+
+                if (delayMs.HasValue)
+                {
+                    AddLatencySample(new LatencySample
+                    {
+                        Time = now,
+                        Rank = rank,
+                        Ip = ip,
+                        DelayMs = Round(delayMs),
+                        Source = "手动指定"
+                    });
+                    SaveHistory();
+                }
+            }
+        }
+
         public static void BeginRun(string trigger, string mode)
         {
             lock (SyncRoot)
