@@ -24,6 +24,15 @@ namespace CloudflareFastCDN.Utils
         public static int HttpSpeedTestTimeoutMs => Settings.Http.SpeedTestTimeoutMs;
         public static int HttpSpeedTestIdleTimeoutMs => Settings.Http.SpeedTestIdleTimeoutMs;
 
+        public static int RevalidationMaxDelayMs => Settings.Revalidation.MaxDelayMs;
+        public static double RevalidationDelayMultiplier => Settings.Revalidation.DelayMultiplier;
+        public static int RevalidationMinDelayThresholdMs => Settings.Revalidation.MinDelayThresholdMs;
+        public static int RevalidationProbeCount => Settings.Revalidation.ProbeCount;
+        public static int RevalidationProbeMinIntervalSec => Settings.Revalidation.ProbeMinIntervalSec;
+        public static int RevalidationProbeMaxIntervalSec => Settings.Revalidation.ProbeMaxIntervalSec;
+        public static int RevalidationIpMinIntervalSec => Settings.Revalidation.IpMinIntervalSec;
+        public static int RevalidationIpMaxIntervalSec => Settings.Revalidation.IpMaxIntervalSec;
+
         public static int RunMinutes => Settings.Schedule.RunMinutes;
         public static bool EnableSupplementalHttpCheck => Settings.Schedule.SupplementalHttpCheck;
         public static bool ForceInitialFullSelection => Settings.Schedule.ForceInitialFullSelection;

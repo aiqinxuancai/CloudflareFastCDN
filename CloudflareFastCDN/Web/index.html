@@ -1333,6 +1333,7 @@ dialog p { margin: 0; color: var(--text-secondary); }
     if (item.restartRequired) head.append(el('span', { class: 'tag', text: '重启后生效' }));
     field.append(head);
 
+    const isNumeric = item.type === 'integer' || item.type === 'number';
     let control;
     if (item.type === 'boolean') {
       control = el('input', { type: 'checkbox', id, role: 'switch' });
@@ -1346,12 +1347,13 @@ dialog p { margin: 0; color: var(--text-secondary); }
       if (item.type === 'headers') {
         control = el('textarea', { id, rows: '3', spellcheck: 'false' });
       } else {
-        const inputType = { secret: 'password', integer: 'number', url: 'url' }[item.type] || 'text';
+        const inputType = { secret: 'password', integer: 'number', number: 'number', url: 'url' }[item.type] || 'text';
         control = el('input', {
           id, type: inputType, spellcheck: 'false',
           autocomplete: item.type === 'secret' ? 'new-password' : 'off',
-          min: item.type === 'integer' ? item.min : null,
-          max: item.type === 'integer' ? item.max : null
+          min: isNumeric ? item.min : null,
+          max: isNumeric ? item.max : null,
+          step: item.type === 'number' ? '0.1' : null
         });
       }
 
@@ -1387,7 +1389,7 @@ dialog p { margin: 0; color: var(--text-secondary); }
 
     const description = [item.description];
     if (!sensitive && item.defaultValue) description.push(`默认 ${item.defaultValue}`);
-    if (item.type === 'integer' && item.min != null) description.push(`范围 ${item.min} ~ ${item.max}`);
+    if (isNumeric && item.min != null) description.push(`范围 ${item.min} ~ ${item.max}`);
     field.append(el('div', { class: 'desc', text: description.join('；') }));
     entry.error = el('div', { class: 'error', role: 'alert' });
     field.append(entry.error);

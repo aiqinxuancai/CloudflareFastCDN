@@ -168,7 +168,7 @@ flowchart LR
 - **最终候选**：共 `selection.httpCandidateCount` 个，其中 `selection.cachedCandidateCount` 个名额留给子网缓存（从延迟最低的缓存子网中各随机取一个 IP，通过 TCP Ping 即入选），其余取第二轮 ICMP 的靠前结果；缓存通过的 IP 不足时由 ICMP 结果补足。
 - **子网缓存**：每轮 Top1 所在的 `/24` 子网会被缓存（最多 10 个，按延迟排序），连续 3 次 TCP Ping 失败的子网自动移除。概览页的「子网缓存」可以查看全部子网，并手动添加（输入 `/24` 子网或子网内任意 IP，须在 IP 网段列表内）或删除；手动添加的子网固定排在最前，每轮优先抽样，不会因缓存已满被挤出。
 - **HTTP 验证**：浏览器导航风格的 `GET` 请求，优先 HTTP/2，只读取响应头；收到 `HTTP 403 Forbidden (GET)` 或超时会立即跳过当前节点。
-- **复检**：等待结束后按最终验证的节奏复检全部已分配 IP，不会在第一个异常处停止。延迟失效阈值为 `max(300ms, 当前基线 × 2)`，HTTP 失败、错误码或超时同样视为异常；复检通过且延迟低于基线时会下调基线。
+- **复检**：等待结束后按「复检参数」中的检测次数与间隔复检全部已分配 IP，不会在第一个异常处停止。默认动态延迟阈值为 `max(300ms, 当前基线 × 2)`（可通过 `revalidation.delayMultiplier` / `revalidation.minDelayThresholdMs` 调整，倍率设为 `0` 可关闭动态阈值），也可以通过 `revalidation.maxDelayMs` 设置最大允许 HTTP 延迟上限（大于该值即触发优选）；HTTP 失败、错误码或超时同样视为异常；复检通过且延迟低于基线时会下调基线。
 - **局部优选**：只为异常 IP 对应的域名重新优选并更新 DNS，排除当前已分配的 IP；新 IP 不足或 DNS 更新失败时保留原分配，下个周期继续。通过验证的 IP 少于最高名次时，缺少的名次同样在下个周期补齐。
 - **补充检查**：启用 `schedule.supplementalHttpCheck` 后，等待期间每 5 分钟检查一次 Top1，连续 3 次失败提前优选。
 - **IP 网段列表**：优先读取数据目录中的 `ip.txt`（「启动时更新 IP 段」下载的列表，也可以放入自定义列表），不存在时使用随程序发布的列表。
@@ -225,6 +225,16 @@ flowchart LR
     "speedTestTimeoutMs": 10000,
     "speedTestIdleTimeoutMs": 3000
   },
+  "revalidation": {
+    "maxDelayMs": 0,
+    "delayMultiplier": 2,
+    "minDelayThresholdMs": 300,
+    "probeCount": 3,
+    "probeMinIntervalSec": 5,
+    "probeMaxIntervalSec": 8,
+    "ipMinIntervalSec": 30,
+    "ipMaxIntervalSec": 45
+  },
   "schedule": { "runMinutes": 60, "supplementalHttpCheck": false, "forceInitialFullSelection": false },
   "web": { "port": 19401, "host": "", "username": "admin", "password": "" }
 }
@@ -253,6 +263,14 @@ flowchart LR
 | `http.probeTimeoutMs` | `4000` | HTTP 验证超时（毫秒） |
 | `http.speedTestTimeoutMs` | `10000` | 测速总超时（毫秒） |
 | `http.speedTestIdleTimeoutMs` | `3000` | 测速读取空闲超时（毫秒） |
+| `revalidation.maxDelayMs` | `0` | 复检 HTTP 平均延迟大于该值（毫秒）时触发优选（0 ~ 120000），`0` 表示不限制 |
+| `revalidation.delayMultiplier` | `2` | 动态延迟阈值相对基线的倍率（`0` 表示关闭动态阈值，启用时为 `1 ~ 20`） |
+| `revalidation.minDelayThresholdMs` | `300` | 动态延迟阈值的最低下限（毫秒，0 ~ 120000） |
+| `revalidation.probeCount` | `3` | 复检时每个已分配 IP 的 HTTP 检测次数（1 ~ 10），需全部成功才算通过 |
+| `revalidation.probeMinIntervalSec` | `5` | 同一 IP 两次复检 HTTP 检测之间的最小随机间隔（秒，0 ~ 300） |
+| `revalidation.probeMaxIntervalSec` | `8` | 同一 IP 两次复检 HTTP 检测之间的最大随机间隔（秒，0 ~ 300），不能小于最小间隔 |
+| `revalidation.ipMinIntervalSec` | `30` | 复检不同已分配 IP 之间的最小随机间隔（秒，0 ~ 600） |
+| `revalidation.ipMaxIntervalSec` | `45` | 复检不同已分配 IP 之间的最大随机间隔（秒，0 ~ 600），不能小于最小间隔 |
 | `schedule.runMinutes` | `60` | 每轮完成后等待的分钟数 |
 | `schedule.supplementalHttpCheck` | `false` | 等待期间每 5 分钟补充验证 Top1，连续 3 次失败提前优选 |
 | `schedule.forceInitialFullSelection` | `false` | 跳过首次域名 IP 预检，直接全量优选（重启后生效） |

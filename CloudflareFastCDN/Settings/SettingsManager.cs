@@ -168,8 +168,8 @@ namespace CloudflareFastCDN.Settings
                         Type = FormatType(definition.Type),
                         Description = definition.Description,
                         DefaultValue = sensitive || definition.DefaultValue.Length == 0 ? null : definition.DefaultValue,
-                        Min = definition.Min == int.MinValue ? null : definition.Min,
-                        Max = definition.Max == int.MaxValue ? null : definition.Max,
+                        Min = definition.AllowZero ? 0 : definition.Min,
+                        Max = definition.Max,
                         RestartRequired = definition.RestartRequired,
                         Value = sensitive ? null : value,
                         IsSet = !string.IsNullOrWhiteSpace(value),
@@ -226,7 +226,9 @@ namespace CloudflareFastCDN.Settings
 
                 if (errors.Count == 0)
                 {
-                    ValidateCandidateCounts(next, request.Values?.Keys ?? Enumerable.Empty<string>(), errors);
+                    var changedKeysSnapshot = request.Values?.Keys ?? Enumerable.Empty<string>();
+                    ValidateCandidateCounts(next, changedKeysSnapshot, errors);
+                    ValidateRevalidationIntervals(next, changedKeysSnapshot, errors);
                 }
 
                 if (errors.Count > 0)
@@ -507,6 +509,7 @@ namespace CloudflareFastCDN.Settings
             settings.Selection ??= new SelectionSettings();
             settings.Http ??= new HttpSettings();
             settings.Http.ProbeHeaders ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            settings.Revalidation ??= new RevalidationSettings();
             settings.Schedule ??= new ScheduleSettings();
             settings.Web ??= new WebSettings();
 
@@ -571,6 +574,19 @@ namespace CloudflareFastCDN.Settings
                 warnings.Add($"更新排名中使用了 Top{highestRank}，但每轮候选 IP 数只有 {selection.HttpCandidateCount}，超出的名次可能分配不到 IP");
             }
 
+            var revalidation = settings.Revalidation;
+            if (revalidation.ProbeMinIntervalSec > revalidation.ProbeMaxIntervalSec)
+            {
+                warnings.Add($"配置文件中 revalidation.probeMinIntervalSec（{revalidation.ProbeMinIntervalSec}）大于 revalidation.probeMaxIntervalSec（{revalidation.ProbeMaxIntervalSec}），本次运行按最大间隔 {revalidation.ProbeMinIntervalSec} 秒处理");
+                revalidation.ProbeMaxIntervalSec = revalidation.ProbeMinIntervalSec;
+            }
+
+            if (revalidation.IpMinIntervalSec > revalidation.IpMaxIntervalSec)
+            {
+                warnings.Add($"配置文件中 revalidation.ipMinIntervalSec（{revalidation.IpMinIntervalSec}）大于 revalidation.ipMaxIntervalSec（{revalidation.IpMaxIntervalSec}），本次运行按最大间隔 {revalidation.IpMinIntervalSec} 秒处理");
+                revalidation.IpMaxIntervalSec = revalidation.IpMinIntervalSec;
+            }
+
             return warnings;
         }
 
@@ -602,6 +618,28 @@ namespace CloudflareFastCDN.Settings
                 {
                     errors["domains"] = $"Top{highestRank} 超过了每轮候选 IP 数（{selection.HttpCandidateCount}），请先在优选参数中调大每轮候选 IP 数";
                 }
+            }
+        }
+
+        private static void ValidateRevalidationIntervals(AppSettings settings, IEnumerable<string> changedKeys, Dictionary<string, string> errors)
+        {
+            const string probeMinKey = "revalidation.probeMinIntervalSec";
+            const string probeMaxKey = "revalidation.probeMaxIntervalSec";
+            const string ipMinKey = "revalidation.ipMinIntervalSec";
+            const string ipMaxKey = "revalidation.ipMaxIntervalSec";
+            var changed = changedKeys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var revalidation = settings.Revalidation;
+
+            if (revalidation.ProbeMinIntervalSec > revalidation.ProbeMaxIntervalSec)
+            {
+                errors[changed.Contains(probeMaxKey) || !changed.Contains(probeMinKey) ? probeMaxKey : probeMinKey] =
+                    $"单次检测最小间隔（{revalidation.ProbeMinIntervalSec} 秒）不能大于最大间隔（{revalidation.ProbeMaxIntervalSec} 秒）";
+            }
+
+            if (revalidation.IpMinIntervalSec > revalidation.IpMaxIntervalSec)
+            {
+                errors[changed.Contains(ipMaxKey) || !changed.Contains(ipMinKey) ? ipMaxKey : ipMinKey] =
+                    $"IP 间最小间隔（{revalidation.IpMinIntervalSec} 秒）不能大于最大间隔（{revalidation.IpMaxIntervalSec} 秒）";
             }
         }
 
@@ -727,6 +765,7 @@ namespace CloudflareFastCDN.Settings
             {
                 SettingType.Secret => "secret",
                 SettingType.Integer => "integer",
+                SettingType.Number => "number",
                 SettingType.Boolean => "boolean",
                 SettingType.Url => "url",
                 SettingType.Headers => "headers",

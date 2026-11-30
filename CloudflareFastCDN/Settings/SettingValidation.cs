@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 
@@ -24,17 +25,45 @@ namespace CloudflareFastCDN.Settings
             switch (definition.Type)
             {
                 case SettingType.Integer:
-                    if (!int.TryParse(normalized, out var number))
+                    if (!int.TryParse(normalized, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number))
                     {
                         return "请输入整数";
                     }
 
-                    if (number < definition.Min || number > definition.Max)
+                    if ((definition.Min.HasValue && number < definition.Min.Value) || (definition.Max.HasValue && number > definition.Max.Value))
                     {
-                        return $"取值范围为 {definition.Min} ~ {definition.Max}";
+                        return $"取值范围为 {FormatNumber(definition.Min!.Value)} ~ {FormatNumber(definition.Max!.Value)}";
                     }
 
-                    normalized = number.ToString();
+                    normalized = number.ToString(CultureInfo.InvariantCulture);
+                    return null;
+
+                case SettingType.Number:
+                    if (!double.TryParse(normalized, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var decimalNumber)
+                        || !double.IsFinite(decimalNumber))
+                    {
+                        return "请输入数字";
+                    }
+
+                    if (decimalNumber == 0)
+                    {
+                        decimalNumber = 0;
+                    }
+
+                    if (definition.AllowZero && decimalNumber == 0)
+                    {
+                        normalized = "0";
+                        return null;
+                    }
+
+                    if ((definition.Min.HasValue && decimalNumber < definition.Min.Value) || (definition.Max.HasValue && decimalNumber > definition.Max.Value))
+                    {
+                        return definition.AllowZero
+                            ? $"只能为 0（关闭）或 {FormatNumber(definition.Min!.Value)} ~ {FormatNumber(definition.Max!.Value)}"
+                            : $"取值范围为 {FormatNumber(definition.Min!.Value)} ~ {FormatNumber(definition.Max!.Value)}";
+                    }
+
+                    normalized = FormatNumber(decimalNumber);
                     return null;
 
                 case SettingType.Boolean:
@@ -113,6 +142,16 @@ namespace CloudflareFastCDN.Settings
             return string.IsNullOrWhiteSpace(value)
                 ? Array.Empty<string>()
                 : value.Split(DomainSeparators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        }
+
+        public static string FormatNumber(double value)
+        {
+            if (value == 0)
+            {
+                return "0";
+            }
+
+            return value.ToString("G15", CultureInfo.InvariantCulture);
         }
 
         public static string MaskSecret(string? value)

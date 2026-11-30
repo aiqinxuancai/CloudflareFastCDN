@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using CloudflareFastCDN.Services;
+using CloudflareFastCDN.Settings;
 using CloudflareFastCDN.Utils;
 using CloudflareFastCDN.Web;
 using Xunit;
@@ -18,6 +19,7 @@ public sealed class SelectionTests : IDisposable
     {
         Directory.CreateDirectory(_testDirectory);
         Directory.SetCurrentDirectory(_testDirectory);
+        SettingsManager.Initialize(Array.Empty<string>(), isDocker: false, _ => null);
         RuntimeControl.ClearPending();
     }
 
@@ -66,6 +68,115 @@ public sealed class SelectionTests : IDisposable
             _ => Task.CompletedTask);
 
         Assert.Equal(invalid, failures.Contains(assigned.IP));
+    }
+
+    [Theory]
+    [InlineData(400, 500, 500, false)]
+    [InlineData(400, 501, 500, true)]
+    [InlineData(100, 250, 250, false)]
+    [InlineData(100, 251, 250, true)]
+    [InlineData(0, 300, 300, false)]
+    [InlineData(0, 301, 300, true)]
+    [InlineData(600, 350, 300, true)]
+    public async Task RevalidationTriggersWhenExceedingMaxDelayMs(double baseline, double current, int maxDelayMs, bool invalid)
+    {
+        Assert.True(SettingsManager.Update(new SettingsUpdateRequest
+        {
+            Values = new() { ["revalidation.maxDelayMs"] = maxDelayMs.ToString() }
+        }).Ok);
+
+        var assigned = CreateAssigned(1);
+        assigned.BaselineDelay = TimeSpan.FromMilliseconds(baseline);
+        var failures = await Program.ValidateAssignedIps(new[] { assigned }, false,
+            _ => Task.FromResult((3, TimeSpan.FromMilliseconds(current * 3), string.Empty)),
+            _ => Task.CompletedTask);
+
+        Assert.Equal(invalid, failures.Contains(assigned.IP));
+        if (invalid)
+        {
+            Assert.Equal(TimeSpan.FromMilliseconds(baseline), assigned.BaselineDelay);
+        }
+    }
+
+    [Theory]
+    [InlineData("1.5", 150, 0, 120, 179, false)]
+    [InlineData("1.5", 150, 0, 120, 180, true)]
+    [InlineData("0", 300, 0, 100, 1500, false)]
+    [InlineData("0", 300, 400, 100, 400, false)]
+    [InlineData("0", 300, 400, 100, 401, true)]
+    public async Task RevalidationUsesConfiguredDynamicDelayThreshold(string multiplier, int minThresholdMs, int maxDelayMs,
+        double baseline, double current, bool invalid)
+    {
+        Assert.True(SettingsManager.Update(new SettingsUpdateRequest
+        {
+            Values = new()
+            {
+                ["revalidation.delayMultiplier"] = multiplier,
+                ["revalidation.minDelayThresholdMs"] = minThresholdMs.ToString(),
+                ["revalidation.maxDelayMs"] = maxDelayMs.ToString()
+            }
+        }).Ok);
+
+        var assigned = CreateAssigned(1);
+        assigned.BaselineDelay = TimeSpan.FromMilliseconds(baseline);
+        var failures = await Program.ValidateAssignedIps(new[] { assigned }, false,
+            _ => Task.FromResult((3, TimeSpan.FromMilliseconds(current * 3), string.Empty)),
+            _ => Task.CompletedTask);
+
+        Assert.Equal(invalid, failures.Contains(assigned.IP));
+    }
+
+    [Fact]
+    public async Task RevalidationUsesConfiguredProbeCountAndIpIntervals()
+    {
+        Assert.True(SettingsManager.Update(new SettingsUpdateRequest
+        {
+            Values = new()
+            {
+                ["revalidation.probeCount"] = "5",
+                ["revalidation.ipMinIntervalSec"] = "12",
+                ["revalidation.ipMaxIntervalSec"] = "12"
+            }
+        }).Ok);
+
+        var first = CreateAssigned(1);
+        var second = CreateAssigned(2);
+        var delays = new List<TimeSpan>();
+        var failures = await Program.ValidateAssignedIps(new[] { first, second }, false, ip =>
+        {
+            var result = ip.Equals(first.IP)
+                ? (4, TimeSpan.FromMilliseconds(400), "HTTP失败")
+                : (5, TimeSpan.FromMilliseconds(500), string.Empty);
+            return Task.FromResult(result);
+        }, delay =>
+        {
+            delays.Add(delay);
+            return Task.CompletedTask;
+        });
+
+        Assert.Equal(new[] { first.IP }, failures.ToArray());
+        Assert.Equal(TimeSpan.FromSeconds(12), Assert.Single(delays));
+
+        // IP 间间隔均为 0 时不触发等待
+        Assert.True(SettingsManager.Update(new SettingsUpdateRequest
+        {
+            Values = new()
+            {
+                ["revalidation.ipMinIntervalSec"] = "0",
+                ["revalidation.ipMaxIntervalSec"] = "0"
+            }
+        }).Ok);
+
+        delays.Clear();
+        await Program.ValidateAssignedIps(new[] { first, second }, false,
+            _ => Task.FromResult((5, TimeSpan.FromMilliseconds(500), string.Empty)),
+            delay =>
+            {
+                delays.Add(delay);
+                return Task.CompletedTask;
+            });
+
+        Assert.Empty(delays);
     }
 
     [Fact]
@@ -323,6 +434,11 @@ public sealed class SelectionTests : IDisposable
     public void Dispose()
     {
         RuntimeControl.ClearPending();
+        if (File.Exists("settings.json"))
+        {
+            File.Delete("settings.json");
+        }
+        SettingsManager.Initialize(Array.Empty<string>(), isDocker: false, _ => null);
         Directory.SetCurrentDirectory(_originalDirectory);
         Directory.Delete(_testDirectory, recursive: true);
     }

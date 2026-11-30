@@ -16,6 +16,7 @@ namespace CloudflareFastCDN.Settings
         public DnsSettings Dns { get; set; } = new();
         public SelectionSettings Selection { get; set; } = new();
         public HttpSettings Http { get; set; } = new();
+        public RevalidationSettings Revalidation { get; set; } = new();
         public ScheduleSettings Schedule { get; set; } = new();
         public WebSettings Web { get; set; } = new();
     }
@@ -84,6 +85,33 @@ namespace CloudflareFastCDN.Settings
         public int SpeedTestIdleTimeoutMs { get; set; } = 3000;
     }
 
+    internal sealed class RevalidationSettings
+    {
+        /// <summary>复检 HTTP 平均延迟大于该值（毫秒）时直接触发优选；0 表示不限制。</summary>
+        public int MaxDelayMs { get; set; }
+
+        /// <summary>动态延迟阈值相对基线的倍率；0 表示关闭动态阈值。</summary>
+        public double DelayMultiplier { get; set; } = 2d;
+
+        /// <summary>动态延迟阈值的下限（毫秒）。</summary>
+        public int MinDelayThresholdMs { get; set; } = 300;
+
+        /// <summary>每个已分配 IP 复检时发起的 HTTP 检测次数，需全部成功才算通过。</summary>
+        public int ProbeCount { get; set; } = 3;
+
+        /// <summary>同一 IP 两次复检 HTTP 检测之间的最小随机间隔（秒）。</summary>
+        public int ProbeMinIntervalSec { get; set; } = 5;
+
+        /// <summary>同一 IP 两次复检 HTTP 检测之间的最大随机间隔（秒）。</summary>
+        public int ProbeMaxIntervalSec { get; set; } = 8;
+
+        /// <summary>复检不同已分配 IP 之间的最小随机间隔（秒）。</summary>
+        public int IpMinIntervalSec { get; set; } = 30;
+
+        /// <summary>复检不同已分配 IP 之间的最大随机间隔（秒）。</summary>
+        public int IpMaxIntervalSec { get; set; } = 45;
+    }
+
     internal sealed class ScheduleSettings
     {
         public int RunMinutes { get; set; } = 60;
@@ -138,8 +166,8 @@ namespace CloudflareFastCDN.Settings
         public string Type { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public string? DefaultValue { get; set; }
-        public int? Min { get; set; }
-        public int? Max { get; set; }
+        public double? Min { get; set; }
+        public double? Max { get; set; }
         public bool RestartRequired { get; set; }
         /// <summary>当前生效值；敏感项不返回。</summary>
         public string? Value { get; set; }

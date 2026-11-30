@@ -15,8 +15,6 @@ namespace CloudflareFastCDN
         private const double SecondRoundCandidateRatio = 0.25d;
         private const int HttpProbeCount = 3;
         private const int HttpMinSuccessCount = 2;
-        private const double AssignedDelayMaxMultiplier = 2d;
-        private static readonly TimeSpan AssignedDelayMinimumThreshold = TimeSpan.FromMilliseconds(300);
         private static readonly TimeSpan FinalProbeMinInterval = TimeSpan.FromSeconds(5);
         private static readonly TimeSpan FinalProbeMaxInterval = TimeSpan.FromSeconds(8);
         private static readonly TimeSpan FinalCandidateMinInterval = TimeSpan.FromSeconds(30);
@@ -359,9 +357,17 @@ namespace CloudflareFastCDN
                 return failedIps;
             }
 
-            Console.WriteLine($"{reason}，先复检{assignedIps.Count}个已分配IP；每个IP检测{HttpProbeCount}次，单次间隔{FinalProbeMinInterval.TotalSeconds:0}-{FinalProbeMaxInterval.TotalSeconds:0}秒，延迟达到动态阈值 max({AssignedDelayMinimumThreshold.TotalMilliseconds:0}ms, 基线×{AssignedDelayMaxMultiplier:0.#}) 则仅更换异常IP");
+            // 本轮复检开始时读取一次，避免复检过程中修改设置导致前后不一致
+            var revalidation = SettingsManager.Current.Revalidation;
+            var probeCount = revalidation.ProbeCount;
+            var probeMinInterval = TimeSpan.FromSeconds(revalidation.ProbeMinIntervalSec);
+            var probeMaxInterval = TimeSpan.FromSeconds(revalidation.ProbeMaxIntervalSec);
+            var ipMinInterval = TimeSpan.FromSeconds(revalidation.IpMinIntervalSec);
+            var ipMaxInterval = TimeSpan.FromSeconds(revalidation.IpMaxIntervalSec);
+
+            Console.WriteLine($"{reason}，先复检{assignedIps.Count}个已分配IP；每个IP检测{probeCount}次，单次间隔{FormatIntervalRange(revalidation.ProbeMinIntervalSec, revalidation.ProbeMaxIntervalSec)}，{FormatRevalidationThresholdSummary(revalidation)}");
             var httpPing = new Httping();
-            probeAsync ??= ip => httpPing.Ping(ip, HttpProbeCount, FinalProbeMinInterval, FinalProbeMaxInterval);
+            probeAsync ??= ip => httpPing.Ping(ip, probeCount, probeMinInterval, probeMaxInterval);
             delayAsync ??= delay => Task.Delay(delay);
 
             for (int i = 0; i < assignedIps.Count; i++)
@@ -373,7 +379,10 @@ namespace CloudflareFastCDN
                     ? TimeSpan.FromMilliseconds(result.totalDelay.TotalMilliseconds / result.success)
                     : TimeSpan.Zero;
 
-                var passed = result.success >= HttpProbeCount && !IsAssignedDelayInvalid(assignedIp.BaselineDelay, averageDelay);
+                var delayInvalidReason = result.success >= probeCount
+                    ? GetAssignedDelayInvalidReason(assignedIp.BaselineDelay, averageDelay, revalidation)
+                    : null;
+                var passed = result.success >= probeCount && delayInvalidReason == null;
                 var updatedBaseline = passed && averageDelay > TimeSpan.Zero && averageDelay < assignedIp.BaselineDelay
                     ? averageDelay
                     : assignedIp.BaselineDelay;
@@ -384,31 +393,34 @@ namespace CloudflareFastCDN
                     manual ? "手动复检" : "定时复检",
                     updatedBaseline.TotalMilliseconds);
 
-                if (result.success < HttpProbeCount)
+                if (result.success < probeCount)
                 {
-                    Console.WriteLine($"已分配IP复检失败：Top{assignedIp.Rank} {assignedIp.IP} HTTP成功：{result.success}/{HttpProbeCount}，原因：{FormatError(result.error)}，标记为待更换并继续复检");
+                    Console.WriteLine($"已分配IP复检失败：Top{assignedIp.Rank} {assignedIp.IP} HTTP成功：{result.success}/{probeCount}，原因：{FormatError(result.error)}，标记为待更换并继续复检");
                     failedIps.Add(assignedIp.IP);
                 }
-                else if (!passed)
+                else if (delayInvalidReason != null)
                 {
-                    Console.WriteLine($"已分配IP复检延迟异常：Top{assignedIp.Rank} {assignedIp.IP} 当前{averageDelay.TotalMilliseconds:0.00}ms，基线{assignedIp.BaselineDelay.TotalMilliseconds:0.00}ms，标记为待更换并继续复检");
+                    Console.WriteLine($"已分配IP复检延迟异常：Top{assignedIp.Rank} {assignedIp.IP} 当前{averageDelay.TotalMilliseconds:0.00}ms，{delayInvalidReason}，标记为待更换并继续复检");
                     failedIps.Add(assignedIp.IP);
                 }
                 else if (averageDelay > TimeSpan.Zero && averageDelay < assignedIp.BaselineDelay)
                 {
-                    Console.WriteLine($"已分配IP复检正常：Top{assignedIp.Rank} {assignedIp.IP} HTTP成功：{result.success}/{HttpProbeCount} 当前{averageDelay.TotalMilliseconds:0.00}ms，低于基线{assignedIp.BaselineDelay.TotalMilliseconds:0.00}ms，基线更新为当前值");
+                    Console.WriteLine($"已分配IP复检正常：Top{assignedIp.Rank} {assignedIp.IP} HTTP成功：{result.success}/{probeCount} 当前{averageDelay.TotalMilliseconds:0.00}ms，低于基线{assignedIp.BaselineDelay.TotalMilliseconds:0.00}ms，基线更新为当前值");
                     assignedIp.BaselineDelay = averageDelay;
                 }
                 else
                 {
-                    Console.WriteLine($"已分配IP复检正常：Top{assignedIp.Rank} {assignedIp.IP} HTTP成功：{result.success}/{HttpProbeCount} 当前{averageDelay.TotalMilliseconds:0.00}ms，基线{assignedIp.BaselineDelay.TotalMilliseconds:0.00}ms");
+                    Console.WriteLine($"已分配IP复检正常：Top{assignedIp.Rank} {assignedIp.IP} HTTP成功：{result.success}/{probeCount} 当前{averageDelay.TotalMilliseconds:0.00}ms，基线{assignedIp.BaselineDelay.TotalMilliseconds:0.00}ms");
                 }
 
                 if (i < assignedIps.Count - 1)
                 {
-                    var delay = GetRandomDelay(FinalCandidateMinInterval, FinalCandidateMaxInterval);
-                    Console.WriteLine($"等待{delay.TotalSeconds:0}秒后复检下一个已分配IP");
-                    await delayAsync(delay);
+                    var delay = GetRandomDelay(ipMinInterval, ipMaxInterval);
+                    if (delay > TimeSpan.Zero)
+                    {
+                        Console.WriteLine($"等待{delay.TotalSeconds:0}秒后复检下一个已分配IP");
+                        await delayAsync(delay);
+                    }
                 }
             }
 
@@ -447,16 +459,48 @@ namespace CloudflareFastCDN
                 : (int)Math.Ceiling(sampledIpCount * SecondRoundCandidateRatio);
         }
 
-        private static bool IsAssignedDelayInvalid(TimeSpan baselineDelay, TimeSpan currentDelay)
+        private static string? GetAssignedDelayInvalidReason(TimeSpan baselineDelay, TimeSpan currentDelay, RevalidationSettings revalidation)
         {
-            if (baselineDelay <= TimeSpan.Zero)
+            var currentMs = currentDelay.TotalMilliseconds;
+            if (revalidation.MaxDelayMs > 0 && currentMs > revalidation.MaxDelayMs)
             {
-                return false;
+                return $"超过最大延迟上限{revalidation.MaxDelayMs}ms（基线{baselineDelay.TotalMilliseconds:0.00}ms）";
             }
 
-            var multipliedThreshold = baselineDelay.TotalMilliseconds * AssignedDelayMaxMultiplier;
-            var thresholdMilliseconds = Math.Max(AssignedDelayMinimumThreshold.TotalMilliseconds, multipliedThreshold);
-            return currentDelay.TotalMilliseconds >= thresholdMilliseconds;
+            if (revalidation.DelayMultiplier > 0 && baselineDelay > TimeSpan.Zero)
+            {
+                var multipliedThreshold = baselineDelay.TotalMilliseconds * revalidation.DelayMultiplier;
+                var thresholdMilliseconds = Math.Max(revalidation.MinDelayThresholdMs, multipliedThreshold);
+                if (currentMs >= thresholdMilliseconds)
+                {
+                    return $"基线{baselineDelay.TotalMilliseconds:0.00}ms，达到动态阈值{thresholdMilliseconds:0.00}ms";
+                }
+            }
+
+            return null;
+        }
+
+        private static string FormatRevalidationThresholdSummary(RevalidationSettings revalidation)
+        {
+            var rules = new List<string>();
+            if (revalidation.DelayMultiplier > 0)
+            {
+                rules.Add($"达到动态阈值 max({revalidation.MinDelayThresholdMs}ms, 基线×{SettingValidation.FormatNumber(revalidation.DelayMultiplier)})");
+            }
+
+            if (revalidation.MaxDelayMs > 0)
+            {
+                rules.Add($"大于 {revalidation.MaxDelayMs}ms");
+            }
+
+            return rules.Count > 0
+                ? $"延迟{string.Join(" 或 ", rules)} 则仅更换异常IP"
+                : "不限延迟，HTTP 失败则仅更换异常IP";
+        }
+
+        private static string FormatIntervalRange(int minSeconds, int maxSeconds)
+        {
+            return minSeconds == maxSeconds ? $"{minSeconds}秒" : $"{minSeconds}-{maxSeconds}秒";
         }
 
         public static List<T> SampleData<T>(IList<T> sourceData, int sampleSize)

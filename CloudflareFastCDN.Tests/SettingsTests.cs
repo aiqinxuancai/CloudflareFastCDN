@@ -333,6 +333,117 @@ public sealed class SettingsTests : IDisposable
         Assert.Contains("supe***", json);
     }
 
+    [Fact]
+    public void RevalidationDefaultsAndApiMetadataAreExposed()
+    {
+        SettingsManager.Initialize(Array.Empty<string>(), isDocker: false, _ => null);
+
+        Assert.Equal(0, AppConfig.RevalidationMaxDelayMs);
+        Assert.Equal(2d, AppConfig.RevalidationDelayMultiplier);
+        Assert.Equal(300, AppConfig.RevalidationMinDelayThresholdMs);
+        Assert.Equal(3, AppConfig.RevalidationProbeCount);
+        Assert.Equal(5, AppConfig.RevalidationProbeMinIntervalSec);
+        Assert.Equal(8, AppConfig.RevalidationProbeMaxIntervalSec);
+        Assert.Equal(30, AppConfig.RevalidationIpMinIntervalSec);
+        Assert.Equal(45, AppConfig.RevalidationIpMaxIntervalSec);
+
+        var response = SettingsManager.GetSettings();
+        var group = Assert.Single(response.Groups, item => item.Id == SettingDefinitions.GroupRevalidation);
+        Assert.Equal("复检参数", group.Name);
+        Assert.Equal(8, group.Items.Count);
+        var multiplier = Assert.Single(group.Items, item => item.Key == "revalidation.delayMultiplier");
+        Assert.Equal("number", multiplier.Type);
+        Assert.Equal("2", multiplier.DefaultValue);
+        Assert.Equal(0d, multiplier.Min);
+        Assert.Equal(20d, multiplier.Max);
+        var maxDelay = Assert.Single(group.Items, item => item.Key == "revalidation.maxDelayMs");
+        Assert.Equal("integer", maxDelay.Type);
+        Assert.Equal("0", maxDelay.DefaultValue);
+    }
+
+    [Fact]
+    public void RevalidationSettingsAreSavedAndValidated()
+    {
+        SettingsManager.Initialize(Array.Empty<string>(), isDocker: false, _ => null);
+
+        var updated = Update(new()
+        {
+            ["revalidation.maxDelayMs"] = "500",
+            ["revalidation.delayMultiplier"] = "1.5",
+            ["revalidation.minDelayThresholdMs"] = "200",
+            ["revalidation.probeCount"] = "5",
+            ["revalidation.probeMinIntervalSec"] = "2",
+            ["revalidation.probeMaxIntervalSec"] = "4",
+            ["revalidation.ipMinIntervalSec"] = "10",
+            ["revalidation.ipMaxIntervalSec"] = "20"
+        });
+        Assert.True(updated.Ok);
+        Assert.Equal(500, AppConfig.RevalidationMaxDelayMs);
+        Assert.Equal(1.5d, AppConfig.RevalidationDelayMultiplier);
+        Assert.Equal(200, AppConfig.RevalidationMinDelayThresholdMs);
+        Assert.Equal(5, AppConfig.RevalidationProbeCount);
+        Assert.Equal(2, AppConfig.RevalidationProbeMinIntervalSec);
+        Assert.Equal(4, AppConfig.RevalidationProbeMaxIntervalSec);
+        Assert.Equal(10, AppConfig.RevalidationIpMinIntervalSec);
+        Assert.Equal(20, AppConfig.RevalidationIpMaxIntervalSec);
+
+        // 倍率 0 表示关闭动态阈值
+        Assert.True(Update(new() { ["revalidation.delayMultiplier"] = "0" }).Ok);
+        Assert.Equal(0d, AppConfig.RevalidationDelayMultiplier);
+
+        foreach (var invalidMultiplier in new[] { "0.5", "-1", "21", "abc", "NaN", "1e2" })
+        {
+            var invalid = Update(new() { ["revalidation.delayMultiplier"] = invalidMultiplier });
+            Assert.False(invalid.Ok);
+            Assert.Contains("revalidation.delayMultiplier", invalid.Errors.Keys);
+        }
+
+        // 最小间隔不能大于最大间隔，且错误挂在本次修改的字段上
+        var badProbeMin = Update(new() { ["revalidation.probeMinIntervalSec"] = "6" });
+        Assert.False(badProbeMin.Ok);
+        Assert.Contains("revalidation.probeMinIntervalSec", badProbeMin.Errors.Keys);
+
+        var badProbeMax = Update(new() { ["revalidation.probeMaxIntervalSec"] = "1" });
+        Assert.False(badProbeMax.Ok);
+        Assert.Contains("revalidation.probeMaxIntervalSec", badProbeMax.Errors.Keys);
+
+        var badIpMin = Update(new() { ["revalidation.ipMinIntervalSec"] = "25" });
+        Assert.False(badIpMin.Ok);
+        Assert.Contains("revalidation.ipMinIntervalSec", badIpMin.Errors.Keys);
+
+        var badIpMax = Update(new() { ["revalidation.ipMaxIntervalSec"] = "5" });
+        Assert.False(badIpMax.Ok);
+        Assert.Contains("revalidation.ipMaxIntervalSec", badIpMax.Errors.Keys);
+    }
+
+    [Fact]
+    public void InconsistentRevalidationSettingsInFileAreSanitized()
+    {
+        File.WriteAllText(SettingsFile, """
+            {
+              "version": 2,
+              "revalidation": {
+                "maxDelayMs": -1,
+                "delayMultiplier": 0.5,
+                "probeMinIntervalSec": 12,
+                "probeMaxIntervalSec": 6,
+                "ipMinIntervalSec": 50,
+                "ipMaxIntervalSec": 20
+              }
+            }
+            """);
+
+        SettingsManager.Initialize(Array.Empty<string>(), isDocker: false, _ => null);
+
+        var revalidation = SettingsManager.Current.Revalidation;
+        Assert.Equal(0, revalidation.MaxDelayMs);
+        Assert.Equal(2d, revalidation.DelayMultiplier);
+        Assert.Equal(12, revalidation.ProbeMinIntervalSec);
+        Assert.Equal(12, revalidation.ProbeMaxIntervalSec);
+        Assert.Equal(50, revalidation.IpMinIntervalSec);
+        Assert.Equal(50, revalidation.IpMaxIntervalSec);
+    }
+
     private static SettingsUpdateResponse Update(Dictionary<string, string?>? values = null, DomainItem[]? domains = null) =>
         SettingsManager.Update(new SettingsUpdateRequest { Values = values ?? new(), Domains = domains?.ToList() });
 

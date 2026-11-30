@@ -1,5 +1,6 @@
 using CloudflareFastCDN.Services;
 using CloudflareFastCDN.Utils;
+using System.Globalization;
 
 namespace CloudflareFastCDN.Settings
 {
@@ -8,6 +9,7 @@ namespace CloudflareFastCDN.Settings
         Text,
         Secret,
         Integer,
+        Number,
         Boolean,
         Url,
         Headers,
@@ -34,8 +36,9 @@ namespace CloudflareFastCDN.Settings
         public required SettingType Type { get; init; }
         public string DefaultValue { get; init; } = string.Empty;
         public string Description { get; init; } = string.Empty;
-        public int Min { get; init; } = int.MinValue;
-        public int Max { get; init; } = int.MaxValue;
+        public double? Min { get; init; }
+        public double? Max { get; init; }
+        public bool AllowZero { get; init; }
         public bool RestartRequired { get; init; }
 
         /// <summary>旧版环境变量 / 命令行参数 / settings.json 中使用的名称，仅用于一次性迁移。</summary>
@@ -64,6 +67,7 @@ namespace CloudflareFastCDN.Settings
         public const string GroupRanking = "ranking";
         public const string GroupSelection = "selection";
         public const string GroupHttp = "http";
+        public const string GroupRevalidation = "revalidation";
         public const string GroupSchedule = "schedule";
         public const string GroupWeb = "web";
 
@@ -76,6 +80,8 @@ namespace CloudflareFastCDN.Settings
                 $"每轮优选后，放在 TopN 的域名会更新为第 N 名的 IP；任意服务商的域名都可以放到任意名次（最多 Top{MaxRank}，且不超过每轮候选 IP 数），未排名的域名不会被更新。"),
             new(GroupSelection, "优选参数", SettingGroupKind.Fields),
             new(GroupHttp, "HTTP 检测", SettingGroupKind.Fields),
+            new(GroupRevalidation, "复检参数", SettingGroupKind.Fields,
+                "定时到期或手动点击「立即复检」时，对所有已分配 IP 进行 HTTP 复检的参数；任一 IP 复检失败或延迟超限时，仅为其对应的名次重新优选。"),
             new(GroupSchedule, "运行策略", SettingGroupKind.Fields),
             new(GroupWeb, "Web 管理", SettingGroupKind.Fields),
         };
@@ -132,6 +138,31 @@ namespace CloudflareFastCDN.Settings
                 s => s.Http.SpeedTestTimeoutMs, (s, v) => s.Http.SpeedTestTimeoutMs = v, "HTTP_SPEEDTEST_TIMEOUT_MS"),
             Integer("http.speedTestIdleTimeoutMs", GroupHttp, "测速空闲超时（毫秒）", 3000, 100, 600000, "下载测速时读取数据的空闲超时时间",
                 s => s.Http.SpeedTestIdleTimeoutMs, (s, v) => s.Http.SpeedTestIdleTimeoutMs = v, "HTTP_SPEEDTEST_IDLE_TIMEOUT_MS"),
+
+            Integer("revalidation.maxDelayMs", GroupRevalidation, "最大允许 HTTP 延迟（毫秒）", 0, 0, 120000,
+                "复检 HTTP 平均延迟大于该值时触发优选；0 表示不限制",
+                s => s.Revalidation.MaxDelayMs, (s, v) => s.Revalidation.MaxDelayMs = v),
+            Number("revalidation.delayMultiplier", GroupRevalidation, "动态阈值基线倍率", 2d, 1d, 20d,
+                "动态延迟阈值 = max(动态阈值下限, 基线延迟 × 倍率)，达到该阈值时触发优选；0 表示关闭动态阈值（启用时需 ≥ 1）",
+                s => s.Revalidation.DelayMultiplier, (s, v) => s.Revalidation.DelayMultiplier = v, allowZero: true),
+            Integer("revalidation.minDelayThresholdMs", GroupRevalidation, "动态阈值下限（毫秒）", 300, 0, 120000,
+                "动态延迟阈值的最低下限，避免低延迟基线因轻微抖动触发优选",
+                s => s.Revalidation.MinDelayThresholdMs, (s, v) => s.Revalidation.MinDelayThresholdMs = v),
+            Integer("revalidation.probeCount", GroupRevalidation, "单 IP 检测次数", 3, 1, 10,
+                "复检时每个已分配 IP 发起的 HTTP 检测次数，需全部成功才算通过",
+                s => s.Revalidation.ProbeCount, (s, v) => s.Revalidation.ProbeCount = v),
+            Integer("revalidation.probeMinIntervalSec", GroupRevalidation, "单次检测最小间隔（秒）", 5, 0, 300,
+                "同一 IP 两次复检 HTTP 检测之间的最小随机间隔",
+                s => s.Revalidation.ProbeMinIntervalSec, (s, v) => s.Revalidation.ProbeMinIntervalSec = v),
+            Integer("revalidation.probeMaxIntervalSec", GroupRevalidation, "单次检测最大间隔（秒）", 8, 0, 300,
+                "同一 IP 两次复检 HTTP 检测之间的最大随机间隔，不能小于最小间隔",
+                s => s.Revalidation.ProbeMaxIntervalSec, (s, v) => s.Revalidation.ProbeMaxIntervalSec = v),
+            Integer("revalidation.ipMinIntervalSec", GroupRevalidation, "IP 间最小间隔（秒）", 30, 0, 600,
+                "复检完一个已分配 IP 后，等待复检下一个 IP 的最小随机间隔",
+                s => s.Revalidation.IpMinIntervalSec, (s, v) => s.Revalidation.IpMinIntervalSec = v),
+            Integer("revalidation.ipMaxIntervalSec", GroupRevalidation, "IP 间最大间隔（秒）", 45, 0, 600,
+                "复检完一个已分配 IP 后，等待复检下一个 IP 的最大随机间隔，不能小于最小间隔",
+                s => s.Revalidation.IpMaxIntervalSec, (s, v) => s.Revalidation.IpMaxIntervalSec = v),
 
             Integer("schedule.runMinutes", GroupSchedule, "检测周期（分钟）", 60, 1, 10080, "每轮完成后等待的分钟数，到期后先复检已分配 IP",
                 s => s.Schedule.RunMinutes, (s, v) => s.Schedule.RunMinutes = v, "RUN_MINUTES"),
@@ -203,10 +234,22 @@ namespace CloudflareFastCDN.Settings
         {
             return new SettingDefinition
             {
-                Key = key, Group = group, Label = label, Type = SettingType.Integer, DefaultValue = defaultValue.ToString(),
+                Key = key, Group = group, Label = label, Type = SettingType.Integer, DefaultValue = defaultValue.ToString(CultureInfo.InvariantCulture),
                 Description = description, Min = min, Max = max, RestartRequired = restartRequired,
                 LegacyKeys = legacyKey == null ? Array.Empty<string>() : new[] { legacyKey },
-                Get = s => get(s).ToString(), Set = (s, v) => set(s, int.Parse(v))
+                Get = s => get(s).ToString(CultureInfo.InvariantCulture), Set = (s, v) => set(s, int.Parse(v, CultureInfo.InvariantCulture))
+            };
+        }
+
+        private static SettingDefinition Number(string key, string group, string label, double defaultValue, double min, double max, string description,
+            Func<AppSettings, double> get, Action<AppSettings, double> set, bool allowZero = false, string? legacyKey = null, bool restartRequired = false)
+        {
+            return new SettingDefinition
+            {
+                Key = key, Group = group, Label = label, Type = SettingType.Number, DefaultValue = SettingValidation.FormatNumber(defaultValue),
+                Description = description, Min = min, Max = max, AllowZero = allowZero, RestartRequired = restartRequired,
+                LegacyKeys = legacyKey == null ? Array.Empty<string>() : new[] { legacyKey },
+                Get = s => SettingValidation.FormatNumber(get(s)), Set = (s, v) => set(s, double.Parse(v, CultureInfo.InvariantCulture))
             };
         }
 
