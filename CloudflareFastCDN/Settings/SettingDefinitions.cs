@@ -195,7 +195,7 @@ namespace CloudflareFastCDN.Settings
                 s => s.Http.SpeedTestIdleTimeoutMs, (s, v) => s.Http.SpeedTestIdleTimeoutMs = v, "HTTP_SPEEDTEST_IDLE_TIMEOUT_MS"),
 
             Integer("revalidation.maxDelayMs", GroupRevalidation, "最大允许 HTTP 延迟（毫秒）", 0, 0, 120000,
-                "复检 HTTP 平均延迟大于该值时触发优选；0 表示不限制",
+                "复检（含首次启动预检和补充检查）HTTP 延迟大于该值时触发优选；0 表示不限制",
                 s => s.Revalidation.MaxDelayMs, (s, v) => s.Revalidation.MaxDelayMs = v),
             Number("revalidation.delayMultiplier", GroupRevalidation, "动态阈值基线倍率", 2d, 1d, 20d,
                 "动态延迟阈值 = max(动态阈值下限, 基线延迟 × 倍率)，达到该阈值时触发优选；0 表示关闭动态阈值（启用时需 ≥ 1）",

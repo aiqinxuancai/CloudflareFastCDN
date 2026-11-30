@@ -163,7 +163,7 @@ flowchart LR
 <details>
 <summary><b>筛选与复检的细节</b></summary>
 
-- **首次启动预检**：解析所有已排名域名的 A 记录，对去重后的每个 IPv4 地址做一次 HTTP 检查，并以检查延迟作为后续复检的初始基线。任一域名解析失败、没有 IPv4 地址或检查失败时立即全量优选；全部正常时不改写 DNS，直接进入等待周期。启用 `schedule.forceInitialFullSelection` 可让首次启动必定全量优选。
+- **首次启动预检**：解析所有已排名域名的 A 记录，对去重后的每个 IPv4 地址做一次 HTTP 检查，并以检查延迟作为后续复检的初始基线。任一域名解析失败、没有 IPv4 地址、连接失败或延迟大于 `revalidation.maxDelayMs` 时立即全量优选；全部正常时不改写 DNS，直接进入等待周期。启用 `schedule.forceInitialFullSelection` 可让首次启动必定全量优选。
 - **两轮 ICMP**：第 1 轮默认 4 次 Ping、0 丢包（`selection.firstRoundPingCount` / `selection.firstRoundMaxPacketLoss`）；第 2 轮默认选取本轮实际抽样数量的前 25%（向上取整，如抽样 400 个时取 100 个，可通过 `selection.secondRoundCandidatePercent` 调整），默认 5 次 Ping、0 丢包（`selection.secondRoundPingCount` / `selection.secondRoundMaxPacketLoss`）。
 - **最终候选**：共 `selection.httpCandidateCount` 个，其中 `selection.cachedCandidateCount` 个名额留给子网缓存（从延迟最低的缓存子网中各随机取一个 IP，通过 TCP Ping 即入选），其余取第二轮 ICMP 的靠前结果；缓存通过的 IP 不足时由 ICMP 结果补足。
 - **子网缓存**：每轮 Top1 所在的 `/24` 子网会被缓存（默认最多 `10` 个，可通过 `selection.maxCachedSubnets` 调整，按最新实测延迟排序）。当抽样名额 ≥ 2 且缓存数大于名额时，保留 1 个名额轮转抽样最久未验证的候补子网，每次 HTTP 验证与复检都会刷新实测延迟；连续多次探测失败（TCP Ping / HTTP 验证 / 复检，默认 `3` 次，`selection.subnetEvictThreshold`）或自动子网连续多轮优选未被选中（默认 `10` 轮，`selection.subnetMaxIdleRuns`）会自动移除，满额时优先淘汰长期未选中的自动子网。概览页的「子网缓存」支持手动添加、删除或单行一键随机抽测 HTTP 延迟；手动添加的子网固定排在最前，不会因缓存已满或长期未选中被挤出。
@@ -308,7 +308,7 @@ flowchart LR
 | `http.speedTestMaxMb` | `4` | 带宽优先模式下单次下载测速最大读取数据量（MB，1 ~ 100） |
 | `http.speedTestTimeoutMs` | `10000` | 测速总超时（毫秒） |
 | `http.speedTestIdleTimeoutMs` | `3000` | 测速读取空闲超时（毫秒） |
-| `revalidation.maxDelayMs` | `0` | 复检 HTTP 平均延迟大于该值（毫秒）时触发优选（0 ~ 120000），`0` 表示不限制 |
+| `revalidation.maxDelayMs` | `0` | 复检（含首次预检与补充检查）HTTP 延迟大于该值（毫秒）时触发优选（0 ~ 120000），`0` 表示不限制 |
 | `revalidation.delayMultiplier` | `2` | 动态延迟阈值相对基线的倍率（`0` 表示关闭动态阈值，启用时为 `1 ~ 20`） |
 | `revalidation.minDelayThresholdMs` | `300` | 动态延迟阈值的最低下限（毫秒，0 ~ 120000） |
 | `revalidation.probeCount` | `3` | 复检时每个已分配 IP 的 HTTP 检测次数（1 ~ 10），需全部成功才算通过 |

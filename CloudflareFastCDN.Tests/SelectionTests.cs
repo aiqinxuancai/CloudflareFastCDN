@@ -98,6 +98,58 @@ public sealed class SelectionTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task InitialDomainCheckTriggersSelectionWhenExceedingMaxDelayMs()
+    {
+        Assert.True(SettingsManager.Update(new SettingsUpdateRequest
+        {
+            Values = new() { ["revalidation.maxDelayMs"] = "500" }
+        }).Ok);
+
+        var manager = new FakeDnsManager();
+        var top1 = new DnsTarget("Cloudflare", "top1.example.com", 1);
+        var top2 = new DnsTarget("Cloudflare", "top2.example.com", 2);
+        var setup = new DnsSetup(Providers(manager), new[] { top1, top2 });
+        var ip1 = IPAddress.Parse("172.64.52.241");
+        var ip2 = IPAddress.Parse("172.64.52.122");
+
+        Task<IPAddress[]> Resolve(string domain) => Task.FromResult(domain == top1.Domain ? new[] { ip1 } : new[] { ip2 });
+
+        // Top1 延迟 880.22ms > 500ms，应判定预检不通过并返回 null 触发首次优选
+        var failed = await Program.TryCreateInitialSelectionFromDomains(setup, Resolve, ip =>
+            Task.FromResult((true, TimeSpan.FromMilliseconds(ip.Equals(ip1) ? 880.22 : 313.03), string.Empty)));
+        Assert.Null(failed);
+
+        // 两个 IP 延迟均 ≤ 500ms 时跳过首次全量优选
+        var passed = await Program.TryCreateInitialSelectionFromDomains(setup, Resolve, ip =>
+            Task.FromResult((true, TimeSpan.FromMilliseconds(ip.Equals(ip1) ? 500 : 313.03), string.Empty)));
+        Assert.NotNull(passed);
+        Assert.Equal(2, passed!.AssignedIps.Count);
+    }
+
+    [Fact]
+    public async Task SupplementalHttpCheckRespectsMaxDelayMs()
+    {
+        Assert.True(SettingsManager.Update(new SettingsUpdateRequest
+        {
+            Values = new() { ["revalidation.maxDelayMs"] = "500" }
+        }).Ok);
+
+        var assigned = CreateAssigned(1);
+        var allTooSlow = await Program.RunSupplementalHttpCheck(assigned, 3,
+            _ => Task.FromResult((true, TimeSpan.FromMilliseconds(800), string.Empty)));
+        Assert.False(allTooSlow);
+
+        int attempt = 0;
+        var recovered = await Program.RunSupplementalHttpCheck(assigned, 3, _ =>
+        {
+            attempt++;
+            return Task.FromResult((true, TimeSpan.FromMilliseconds(attempt < 2 ? 800 : 300), string.Empty));
+        });
+        Assert.True(recovered);
+        Assert.Equal(2, attempt);
+    }
+
     [Theory]
     [InlineData("1.5", 150, 0, 120, 179, false)]
     [InlineData("1.5", 150, 0, 120, 180, true)]

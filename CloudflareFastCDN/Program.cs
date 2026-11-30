@@ -171,11 +171,15 @@ namespace CloudflareFastCDN
             }
         }
 
-        private static async Task<SelectionResult?> TryCreateInitialSelectionFromDomains(DnsSetup dnsSetup)
+        internal static async Task<SelectionResult?> TryCreateInitialSelectionFromDomains(
+            DnsSetup dnsSetup,
+            Func<string, Task<IPAddress[]>>? resolveAsync = null,
+            Func<IPAddress, Task<(bool success, TimeSpan delay, string error)>>? probeAsync = null)
         {
             Console.WriteLine("首次启动先解析并测试已配置域名的当前IPv4地址");
             DashboardState.SetPhase(DashboardPhase.InitialCheck, "解析已配置域名");
 
+            resolveAsync ??= Dns.GetHostAddressesAsync;
             var resolvedIps = new Dictionary<IPAddress, ResolvedDomainIp>();
             foreach (var target in dnsSetup.Targets)
             {
@@ -183,7 +187,7 @@ namespace CloudflareFastCDN
                 IPAddress[] addresses;
                 try
                 {
-                    addresses = await Dns.GetHostAddressesAsync(domain);
+                    addresses = await resolveAsync(domain);
                 }
                 catch (Exception ex)
                 {
@@ -220,18 +224,29 @@ namespace CloudflareFastCDN
                 return null;
             }
 
+            var maxDelayMs = AppConfig.RevalidationMaxDelayMs;
             var assignedIps = new List<AssignedIp>();
             var httpPing = new Httping();
+            probeAsync ??= ip => httpPing.SinglePing(ip, pauseAfterBackoff: false);
             var hasFailure = false;
             foreach (var resolvedIp in resolvedIps.Values)
             {
                 DashboardState.SetPhase(DashboardPhase.InitialCheck, $"HTTP检查 Top{resolvedIp.Rank} {resolvedIp.IP}");
-                var result = await httpPing.SinglePing(resolvedIp.IP, pauseAfterBackoff: false);
-                DashboardState.RecordCheck(resolvedIp.Rank, resolvedIp.IP.ToString(), result.success ? result.delay.TotalMilliseconds : null, "首次预检");
+                var result = await probeAsync(resolvedIp.IP);
+                var delayExceeded = result.success && maxDelayMs > 0 && result.delay.TotalMilliseconds > maxDelayMs;
+                var passed = result.success && !delayExceeded;
+                DashboardState.RecordCheck(resolvedIp.Rank, resolvedIp.IP.ToString(), passed ? result.delay.TotalMilliseconds : null, "首次预检");
                 if (!result.success)
                 {
                     hasFailure = true;
                     Console.WriteLine($"首次域名预检失败：{resolvedIp.IP}（{string.Join(", ", resolvedIp.Domains)}），原因：{FormatError(result.error)}");
+                    continue;
+                }
+
+                if (delayExceeded)
+                {
+                    hasFailure = true;
+                    Console.WriteLine($"首次域名预检延迟异常：Top{resolvedIp.Rank} {resolvedIp.IP}（{string.Join(", ", resolvedIp.Domains)}），HTTP延迟：{result.delay.TotalMilliseconds:0.00}ms，超过最大延迟上限{maxDelayMs}ms");
                     continue;
                 }
 
@@ -244,7 +259,7 @@ namespace CloudflareFastCDN
 
             if (hasFailure)
             {
-                Console.WriteLine("首次域名预检存在无法连接的IPv4地址，开始全量优选");
+                Console.WriteLine("首次域名预检存在连接失败或延迟超限的IPv4地址，开始全量优选");
                 return null;
             }
 
@@ -479,23 +494,38 @@ namespace CloudflareFastCDN
             return failedIps;
         }
 
-        private static async Task<bool> RunSupplementalHttpCheck(AssignedIp assignedIp, int checkCount)
+        internal static async Task<bool> RunSupplementalHttpCheck(
+            AssignedIp assignedIp,
+            int checkCount,
+            Func<IPAddress, Task<(bool success, TimeSpan delay, string error)>>? probeAsync = null)
         {
             var selectedIp = assignedIp.IP;
-            Console.WriteLine($"补充HTTP检查：{selectedIp}，最多{checkCount}次，任意一次成功即通过");
+            var maxDelayMs = AppConfig.RevalidationMaxDelayMs;
+            var thresholdHint = maxDelayMs > 0 ? $"（延迟需 ≤ {maxDelayMs}ms）" : string.Empty;
+            Console.WriteLine($"补充HTTP检查：{selectedIp}，最多{checkCount}次，任意一次正常即通过{thresholdHint}");
 
             var httpPing = new Httping();
+            probeAsync ??= ip => httpPing.SinglePing(ip);
             for (int attempt = 1; attempt <= checkCount; attempt++)
             {
-                var result = await httpPing.SinglePing(selectedIp);
-                DashboardState.RecordCheck(assignedIp.Rank, selectedIp.ToString(), result.success ? result.delay.TotalMilliseconds : null, "补充检查");
-                if (result.success)
+                var result = await probeAsync(selectedIp);
+                var delayExceeded = result.success && maxDelayMs > 0 && result.delay.TotalMilliseconds > maxDelayMs;
+                var passed = result.success && !delayExceeded;
+                DashboardState.RecordCheck(assignedIp.Rank, selectedIp.ToString(), passed ? result.delay.TotalMilliseconds : null, "补充检查");
+                if (passed)
                 {
                     Console.WriteLine($"补充HTTP检查 [{attempt}/{checkCount}] 成功，HTTP延迟：{result.delay.TotalMilliseconds:0.00}ms");
                     return true;
                 }
 
-                Console.WriteLine($"补充HTTP检查 [{attempt}/{checkCount}] 失败：{FormatError(result.error)}");
+                if (delayExceeded)
+                {
+                    Console.WriteLine($"补充HTTP检查 [{attempt}/{checkCount}] 延迟异常：{result.delay.TotalMilliseconds:0.00}ms，超过最大延迟上限{maxDelayMs}ms");
+                }
+                else
+                {
+                    Console.WriteLine($"补充HTTP检查 [{attempt}/{checkCount}] 失败：{FormatError(result.error)}");
+                }
             }
 
             return false;
