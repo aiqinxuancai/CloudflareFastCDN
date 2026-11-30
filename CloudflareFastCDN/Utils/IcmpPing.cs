@@ -11,20 +11,22 @@ namespace CloudflareFastCDN.Utils
 {
     public class IcmpPing
     {
-        private const int PingTimeout = 1000;
-
-        private static int PingCount = 4;
+        private readonly int _pingCount;
+        private readonly int _pingTimeoutMs;
+        private readonly int _pingIntervalMs;
 
         private List<IPAddress> ips;
         private List<PingData> csv;
         private SemaphoreSlim semaphore;
 
-        public IcmpPing(List<IPAddress> ipList, int pingCount = 4)
+        public IcmpPing(List<IPAddress> ipList, int pingCount = 4, int? pingTimeoutMs = null, int? pingIntervalMs = null, int? pingThreads = null)
         {
-            PingCount = pingCount;
+            _pingCount = pingCount;
+            _pingTimeoutMs = pingTimeoutMs ?? AppConfig.PingTimeoutMs;
+            _pingIntervalMs = pingIntervalMs ?? AppConfig.PingIntervalMs;
             ips = ipList;
             csv = new List<PingData>();
-            semaphore = new SemaphoreSlim(Math.Max(1, AppConfig.PingThreads));
+            semaphore = new SemaphoreSlim(Math.Max(1, pingThreads ?? AppConfig.PingThreads));
         }
 
         public async Task<List<PingData>> RunAsync()
@@ -62,7 +64,7 @@ namespace CloudflareFastCDN.Utils
             {
                 try
                 {
-                    var reply = await pinger.SendPingAsync(ip, PingTimeout);
+                    var reply = await pinger.SendPingAsync(ip, _pingTimeoutMs);
                     return (reply.Status == IPStatus.Success, reply.RoundtripTime > 0 ? TimeSpan.FromMilliseconds(reply.RoundtripTime) : TimeSpan.Zero);
                 }
                 catch
@@ -77,7 +79,7 @@ namespace CloudflareFastCDN.Utils
             int recv = 0;
             TimeSpan totalDelay = TimeSpan.Zero;
 
-            for (int i = 0; i < PingCount; i++)
+            for (int i = 0; i < _pingCount; i++)
             {
                 var (ok, delay) = await PingAsync(ip);
                 if (ok)
@@ -86,9 +88,9 @@ namespace CloudflareFastCDN.Utils
                     totalDelay += delay;
                 }
 
-                if (i < PingCount - 1 && AppConfig.PingIntervalMs > 0)
+                if (i < _pingCount - 1 && _pingIntervalMs > 0)
                 {
-                    await Task.Delay(AppConfig.PingIntervalMs);
+                    await Task.Delay(_pingIntervalMs);
                 }
             }
 
@@ -113,7 +115,7 @@ namespace CloudflareFastCDN.Utils
             var data = new PingData
             {
                 IP = ip,
-                Sended = PingCount,
+                Sended = _pingCount,
                 Received = recv,
                 Delay = TimeSpan.FromMilliseconds(totalDelay.TotalMilliseconds / recv)
             };

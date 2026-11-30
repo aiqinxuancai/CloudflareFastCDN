@@ -376,6 +376,18 @@ public sealed class SelectionTests : IDisposable
         Assert.Equal(candidates.Count, candidates.Select(candidate => candidate.IP).Distinct().Count());
     }
 
+    [Theory]
+    [InlineData(400, 25, 100)]
+    [InlineData(10, 25, 3)]
+    [InlineData(400, 50, 200)]
+    [InlineData(10, 100, 10)]
+    [InlineData(10, 1, 1)]
+    [InlineData(0, 25, 0)]
+    public void SecondRoundCandidateCountUsesConfiguredPercent(int sampledCount, int percent, int expected)
+    {
+        Assert.Equal(expected, Program.CalculateSecondRoundCandidateCount(sampledCount, percent));
+    }
+
     [Fact]
     public async Task PartialSelectionFillsHighRanksWithNextAvailableCandidates()
     {

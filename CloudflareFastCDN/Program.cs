@@ -9,20 +9,6 @@ namespace CloudflareFastCDN
 {
     internal class Program
     {
-        private const int FirstRoundPingCount = 4;
-        private const int SecondRoundPingCount = 5;
-        private const int SecondRoundMaxPacketLoss = 0;
-        private const double SecondRoundCandidateRatio = 0.25d;
-        private const int HttpProbeCount = 3;
-        private const int HttpMinSuccessCount = 2;
-        private static readonly TimeSpan FinalProbeMinInterval = TimeSpan.FromSeconds(5);
-        private static readonly TimeSpan FinalProbeMaxInterval = TimeSpan.FromSeconds(8);
-        private static readonly TimeSpan FinalCandidateMinInterval = TimeSpan.FromSeconds(30);
-        private static readonly TimeSpan FinalCandidateMaxInterval = TimeSpan.FromSeconds(45);
-        private const int SubnetProbePingCount = 2;
-        private static readonly TimeSpan SupplementalHttpCheckInterval = TimeSpan.FromMinutes(5);
-        private const int SupplementalHttpCheckCount = 3;
-
         private static DnsSetup? _dnsSetup;
         private static int _dnsSetupVersion = -1;
 
@@ -255,26 +241,28 @@ namespace CloudflareFastCDN
         private static async Task<SelectionRequest?> WaitForNextSelection(SelectionResult selection)
         {
             // 配置加载时已保证检测周期至少为1分钟
-            var regularInterval = TimeSpan.FromMinutes(AppConfig.RunMinutes);
+            var runMinutes = AppConfig.RunMinutes;
+            var regularInterval = TimeSpan.FromMinutes(runMinutes);
             var nextRunAt = TimestampedConsole.Now.Add(regularInterval);
             DashboardState.SetWaiting(nextRunAt);
 
             if (!AppConfig.EnableSupplementalHttpCheck)
             {
                 Console.WriteLine(selection.AssignedIps.Count == 0
-                    ? $"等待{AppConfig.RunMinutes}分钟；本轮没有已分配IP，到期后重新优选"
-                    : $"等待{AppConfig.RunMinutes}分钟；{DescribeExpiryAction(selection)}");
+                    ? $"等待{runMinutes}分钟；本轮没有已分配IP，到期后重新优选"
+                    : $"等待{runMinutes}分钟；{DescribeExpiryAction(selection)}");
                 var request = await RuntimeControl.WaitAsync(regularInterval);
                 return await HandleWaitFinished(selection, request);
             }
 
+            var initialSupplementalMinutes = AppConfig.SupplementalHttpCheckIntervalMinutes;
             if (selection.AssignedIps.Count == 0)
             {
-                Console.WriteLine($"等待{AppConfig.RunMinutes}分钟；本轮没有可用IP，将在{SupplementalHttpCheckInterval.TotalMinutes:0}分钟后触发重新优选");
+                Console.WriteLine($"等待{runMinutes}分钟；本轮没有可用IP，将在{initialSupplementalMinutes}分钟后触发重新优选");
             }
             else
             {
-                Console.WriteLine($"等待{AppConfig.RunMinutes}分钟；期间每{SupplementalHttpCheckInterval.TotalMinutes:0}分钟对 {selection.AssignedIps[0].IP} 进行补充HTTP检查，{DescribeExpiryAction(selection)}");
+                Console.WriteLine($"等待{runMinutes}分钟；期间每{initialSupplementalMinutes}分钟对 {selection.AssignedIps[0].IP} 进行补充HTTP检查，{DescribeExpiryAction(selection)}");
             }
 
             while (true)
@@ -285,9 +273,10 @@ namespace CloudflareFastCDN
                     return await HandleWaitFinished(selection, ManualRequest.None);
                 }
 
-                var delay = remaining < SupplementalHttpCheckInterval
+                var supplementalInterval = TimeSpan.FromMinutes(AppConfig.SupplementalHttpCheckIntervalMinutes);
+                var delay = remaining < supplementalInterval
                     ? remaining
-                    : SupplementalHttpCheckInterval;
+                    : supplementalInterval;
                 var request = await RuntimeControl.WaitAsync(delay);
 
                 if (request.Command != ManualCommand.None || TimestampedConsole.Now >= nextRunAt)
@@ -301,11 +290,12 @@ namespace CloudflareFastCDN
                     return new SelectionRequest("无可用IP", new HashSet<IPAddress>());
                 }
 
+                var supplementalCheckCount = AppConfig.SupplementalHttpCheckCount;
                 DashboardState.SetPhase(DashboardPhase.SupplementalCheck, $"补充HTTP检查 {selection.AssignedIps[0].IP}");
-                var healthy = await RunSupplementalHttpCheck(selection.AssignedIps[0]);
+                var healthy = await RunSupplementalHttpCheck(selection.AssignedIps[0], supplementalCheckCount);
                 if (!healthy)
                 {
-                    Console.WriteLine($"补充HTTP检查连续{SupplementalHttpCheckCount}次失败，仅更换 {selection.AssignedIps[0].IP} 对应的域名分配并重新计时");
+                    Console.WriteLine($"补充HTTP检查连续{supplementalCheckCount}次失败，仅更换 {selection.AssignedIps[0].IP} 对应的域名分配并重新计时");
                     return new SelectionRequest("补充检查失败", new HashSet<IPAddress> { selection.AssignedIps[0].IP });
                 }
 
@@ -430,33 +420,33 @@ namespace CloudflareFastCDN
             return failedIps;
         }
 
-        private static async Task<bool> RunSupplementalHttpCheck(AssignedIp assignedIp)
+        private static async Task<bool> RunSupplementalHttpCheck(AssignedIp assignedIp, int checkCount)
         {
             var selectedIp = assignedIp.IP;
-            Console.WriteLine($"补充HTTP检查：{selectedIp}，最多{SupplementalHttpCheckCount}次，任意一次成功即通过");
+            Console.WriteLine($"补充HTTP检查：{selectedIp}，最多{checkCount}次，任意一次成功即通过");
 
             var httpPing = new Httping();
-            for (int attempt = 1; attempt <= SupplementalHttpCheckCount; attempt++)
+            for (int attempt = 1; attempt <= checkCount; attempt++)
             {
                 var result = await httpPing.SinglePing(selectedIp);
                 DashboardState.RecordCheck(assignedIp.Rank, selectedIp.ToString(), result.success ? result.delay.TotalMilliseconds : null, "补充检查");
                 if (result.success)
                 {
-                    Console.WriteLine($"补充HTTP检查 [{attempt}/{SupplementalHttpCheckCount}] 成功，HTTP延迟：{result.delay.TotalMilliseconds:0.00}ms");
+                    Console.WriteLine($"补充HTTP检查 [{attempt}/{checkCount}] 成功，HTTP延迟：{result.delay.TotalMilliseconds:0.00}ms");
                     return true;
                 }
 
-                Console.WriteLine($"补充HTTP检查 [{attempt}/{SupplementalHttpCheckCount}] 失败：{FormatError(result.error)}");
+                Console.WriteLine($"补充HTTP检查 [{attempt}/{checkCount}] 失败：{FormatError(result.error)}");
             }
 
             return false;
         }
 
-        private static int CalculateSecondRoundCandidateCount(int sampledIpCount)
+        internal static int CalculateSecondRoundCandidateCount(int sampledIpCount, int candidatePercent)
         {
             return sampledIpCount <= 0
                 ? 0
-                : (int)Math.Ceiling(sampledIpCount * SecondRoundCandidateRatio);
+                : (int)Math.Ceiling(sampledIpCount * (candidatePercent / 100d));
         }
 
         private static string? GetAssignedDelayInvalidReason(TimeSpan baselineDelay, TimeSpan currentDelay, RevalidationSettings revalidation)
@@ -545,13 +535,15 @@ namespace CloudflareFastCDN
                 return previousSelection ?? SelectionResult.Empty;
             }
 
-            DashboardState.BeginRun(trigger, AppConfig.BandwidthPriority ? "带宽优先" : "延迟优先");
+            // 本轮开始时读取一次快照，避免优选过程中修改设置导致前后不一致
+            var settings = SettingsManager.Current;
+            DashboardState.BeginRun(trigger, settings.Selection.BandwidthPriority ? "带宽优先" : "延迟优先");
             Console.WriteLine(previousSelection == null
                 ? $"开始全量优选，触发原因：{trigger}"
                 : $"开始局部优选，触发原因：{trigger}；仅更新{FormatRanks(targets.Select(target => target.Rank).Distinct())}的{targets.Count}个异常或缺失域名分配");
 
             var excludedIps = previousSelection?.AssignedIps.Select(item => item.IP).ToHashSet() ?? new HashSet<IPAddress>();
-            var replacements = await RunFullSelection(dnsUpdateProviders, targets, excludedIps, previousSelection == null);
+            var replacements = await RunFullSelection(dnsUpdateProviders, targets, excludedIps, previousSelection == null, settings);
             var selection = previousSelection?.Merge(replacements) ?? replacements;
             DashboardState.CompleteRun(
                 replacements.AssignedIps.Select(item => (item.Rank, item.IP.ToString(), item.BaselineDelay.TotalMilliseconds)),
@@ -560,15 +552,29 @@ namespace CloudflareFastCDN
         }
 
         private static async Task<SelectionResult> RunFullSelection(IReadOnlyList<DnsUpdateProvider> dnsUpdateProviders,
-            IReadOnlyList<DnsTarget> targets, IReadOnlySet<IPAddress> excludedIps, bool fullSelection)
+            IReadOnlyList<DnsTarget> targets, IReadOnlySet<IPAddress> excludedIps, bool fullSelection, AppSettings settings)
         {
             // 全量优选时 TopN 使用第 N 名的IP；局部优选时缺失的名次依次使用新IP
             var requiredCount = fullSelection
                 ? targets.Max(target => target.Rank)
                 : targets.Select(target => target.Rank).Distinct().Count();
-            // 本轮开始时读取一次，避免优选过程中修改设置导致前后不一致
-            var httpCandidateCount = AppConfig.HttpCandidateCount;
-            var cachedCandidateCount = Math.Min(AppConfig.CachedCandidateCount, httpCandidateCount);
+            var selectionSettings = settings.Selection;
+            var httpSettings = settings.Http;
+            var httpCandidateCount = selectionSettings.HttpCandidateCount;
+            var cachedCandidateCount = Math.Min(selectionSettings.CachedCandidateCount, httpCandidateCount);
+            var firstRoundPingCount = selectionSettings.FirstRoundPingCount;
+            var firstRoundMaxPacketLoss = selectionSettings.FirstRoundMaxPacketLoss;
+            var secondRoundCandidatePercent = selectionSettings.SecondRoundCandidatePercent;
+            var secondRoundPingCount = selectionSettings.SecondRoundPingCount;
+            var secondRoundMaxPacketLoss = selectionSettings.SecondRoundMaxPacketLoss;
+            var subnetProbePingCount = selectionSettings.SubnetProbePingCount;
+            var subnetEvictThreshold = selectionSettings.SubnetEvictThreshold;
+            var httpProbeCount = httpSettings.ProbeCount;
+            var httpMinSuccessCount = httpSettings.MinSuccessCount;
+            var probeMinInterval = TimeSpan.FromSeconds(httpSettings.ProbeMinIntervalSec);
+            var probeMaxInterval = TimeSpan.FromSeconds(httpSettings.ProbeMaxIntervalSec);
+            var candidateMinInterval = TimeSpan.FromSeconds(httpSettings.CandidateMinIntervalSec);
+            var candidateMaxInterval = TimeSpan.FromSeconds(httpSettings.CandidateMaxIntervalSec);
             var processor = new IPProcessor();
 
             // 与 Web 管理页面共用同一个缓存实例，页面上的增删会立即影响本轮之后的抽样
@@ -576,22 +582,26 @@ namespace CloudflareFastCDN
             subnetCache.ReloadRanges();
 
             var ipAddresses = processor.LoadIPRanges().Where(ip => !excludedIps.Contains(ip)).ToList();
-            ipAddresses = SampleData(ipAddresses, AppConfig.MaxIps);
+            ipAddresses = SampleData(ipAddresses, selectionSettings.MaxIps);
 
-            IcmpPing task = new IcmpPing(ipAddresses, FirstRoundPingCount);
-            Console.WriteLine($"开始第1轮检查：全量{FirstRoundPingCount}次Ping");
+            IcmpPing task = new IcmpPing(ipAddresses, firstRoundPingCount, selectionSettings.PingTimeoutMs,
+                selectionSettings.PingIntervalMs, selectionSettings.PingThreads);
+            Console.WriteLine($"开始第1轮检查：全量{firstRoundPingCount}次Ping，允许最多丢包{firstRoundMaxPacketLoss}/{firstRoundPingCount}");
             DashboardState.UpdateRun(run => run.Sampled = ipAddresses.Count, $"第1轮ICMP Ping（{ipAddresses.Count}个IP）");
             var firstRoundResults = await task.RunAsync();
-            var topPings = firstRoundResults.Where(item => item.Sended == FirstRoundPingCount && item.Received == item.Sended).ToList();
-            var secondRoundCandidateLimit = CalculateSecondRoundCandidateCount(ipAddresses.Count);
+            var topPings = firstRoundResults
+                .Where(item => item.Sended == firstRoundPingCount && item.Sended - item.Received <= firstRoundMaxPacketLoss)
+                .ToList();
+            var secondRoundCandidateLimit = CalculateSecondRoundCandidateCount(ipAddresses.Count, secondRoundCandidatePercent);
             var secondRoundPings = topPings.Take(secondRoundCandidateLimit).ToList();
 
-            Console.WriteLine($"开始第2轮检查：第1轮前{secondRoundPings.Count}名（抽样{ipAddresses.Count}个，前{SecondRoundCandidateRatio:P0}上限{secondRoundCandidateLimit}个），{SecondRoundPingCount}次Ping，允许最多丢包{SecondRoundMaxPacketLoss}/{SecondRoundPingCount}");
+            Console.WriteLine($"开始第2轮检查：第1轮前{secondRoundPings.Count}名（抽样{ipAddresses.Count}个，前{secondRoundCandidatePercent}%上限{secondRoundCandidateLimit}个），{secondRoundPingCount}次Ping，允许最多丢包{secondRoundMaxPacketLoss}/{secondRoundPingCount}");
             DashboardState.UpdateRun(run => run.FirstRoundPassed = topPings.Count, $"第2轮ICMP Ping（{secondRoundPings.Count}个IP）");
-            IcmpPing secondRoundPingTask = new IcmpPing(secondRoundPings.Select(item => item.IP).ToList(), SecondRoundPingCount);
+            IcmpPing secondRoundPingTask = new IcmpPing(secondRoundPings.Select(item => item.IP).ToList(), secondRoundPingCount,
+                selectionSettings.PingTimeoutMs, selectionSettings.PingIntervalMs, selectionSettings.PingThreads);
             var secondRoundResults = await secondRoundPingTask.RunAsync();
             var secondRoundPassed = secondRoundResults
-                .Where(item => item.Sended == SecondRoundPingCount && item.Sended - item.Received <= SecondRoundMaxPacketLoss)
+                .Where(item => item.Sended == secondRoundPingCount && item.Sended - item.Received <= secondRoundMaxPacketLoss)
                 .ToList();
             DashboardState.UpdateRun(run => run.SecondRoundPassed = secondRoundPassed.Count);
 
@@ -606,14 +616,15 @@ namespace CloudflareFastCDN
             {
                 Console.WriteLine($"开始子网缓存阶段：从{subnetCache.SubnetCount}个缓存/24子网中随机取出{sampledSubnets.Count}个IP进行TCP Ping验证");
                 DashboardState.UpdateRun(run => run.CachedSampled = sampledSubnets.Count, $"子网缓存TCP Ping（{sampledSubnets.Count}个IP）");
-                TcpPing subnetTcpPing = new TcpPing(sampledSubnets.Select(item => item.IP).ToList(), SubnetProbePingCount);
+                TcpPing subnetTcpPing = new TcpPing(sampledSubnets.Select(item => item.IP).ToList(), subnetProbePingCount,
+                    selectionSettings.PingTimeoutMs, selectionSettings.TcpPingPort, selectionSettings.PingThreads);
                 var subnetResults = await subnetTcpPing.RunAsync();
                 subnetPassed = subnetResults.Where(result => result.Received > 0).ToList();
                 Console.WriteLine($"子网缓存阶段：{subnetPassed.Count}/{sampledSubnets.Count}个IP通过TCP Ping，加入最终候选");
                 DashboardState.UpdateRun(run => run.CachedPassed = subnetPassed.Count);
                 cachedCandidateIps.UnionWith(subnetPassed.Select(result => result.IP));
 
-                bool evicted = subnetCache.RecordTcpPingOutcomes(sampledSubnets, subnetPassed.Select(result => result.IP));
+                bool evicted = subnetCache.RecordTcpPingOutcomes(sampledSubnets, subnetPassed.Select(result => result.IP), subnetEvictThreshold);
                 if (evicted || subnetPassed.Count < sampledSubnets.Count)
                     subnetCache.Save();
             }
@@ -627,7 +638,7 @@ namespace CloudflareFastCDN
                 return SelectionResult.Empty;
             }
 
-            Console.WriteLine($"开始最终检查：{httpCandidates.Count}个候选IP进行HTTP验证，每个IP检测{HttpProbeCount}次，单次间隔{FinalProbeMinInterval.TotalSeconds:0}-{FinalProbeMaxInterval.TotalSeconds:0}秒，至少成功{HttpMinSuccessCount}次，当前模式：{(AppConfig.BandwidthPriority ? "带宽优先" : "延迟优先")}");
+            Console.WriteLine($"开始最终检查：{httpCandidates.Count}个候选IP进行HTTP验证，每个IP检测{httpProbeCount}次，单次间隔{FormatIntervalRange(httpSettings.ProbeMinIntervalSec, httpSettings.ProbeMaxIntervalSec)}，至少成功{httpMinSuccessCount}次，当前模式：{(selectionSettings.BandwidthPriority ? "带宽优先" : "延迟优先")}");
             DashboardState.UpdateRun(run => run.HttpCandidates = httpCandidates.Count);
             int count = 0;
             List<PingData> topHttpList = new List<PingData>();
@@ -637,15 +648,15 @@ namespace CloudflareFastCDN
                 count++;
                 DashboardState.SetSelectionDetail($"HTTP验证 {count}/{httpCandidates.Count} {ip.IP}");
                 var pingDelay = ip.Delay;
-                var pingResult = await httpPing.PingWithOutcome(ip.IP, HttpProbeCount, FinalProbeMinInterval, FinalProbeMaxInterval);
+                var pingResult = await httpPing.PingWithOutcome(ip.IP, httpProbeCount, probeMinInterval, probeMaxInterval);
                 var averageDelay = pingResult.success > 0
                     ? TimeSpan.FromMilliseconds(pingResult.totalDelay.TotalMilliseconds / pingResult.success)
                     : TimeSpan.Zero;
 
-                var errorMessage = pingResult.success >= HttpProbeCount ? string.Empty : $" 失败原因：{FormatError(pingResult.error)}";
+                var errorMessage = pingResult.success >= httpProbeCount ? string.Empty : $" 失败原因：{FormatError(pingResult.error)}";
                 var skipMessage = pingResult.skipNode ? "，已跳过此节点" : string.Empty;
-                Console.WriteLine($"最终结果 [{count}] {ip.IP} HTTP成功：{pingResult.success}/{HttpProbeCount} HTTP均延时：{averageDelay.TotalMilliseconds}ms{errorMessage}{skipMessage}");
-                var candidatePassed = !pingResult.skipNode && pingResult.success >= HttpMinSuccessCount;
+                Console.WriteLine($"最终结果 [{count}] {ip.IP} HTTP成功：{pingResult.success}/{httpProbeCount} HTTP均延时：{averageDelay.TotalMilliseconds}ms{errorMessage}{skipMessage}");
+                var candidatePassed = !pingResult.skipNode && pingResult.success >= httpMinSuccessCount;
                 if (candidatePassed)
                 {
                     ip.Delay = averageDelay;
@@ -660,26 +671,29 @@ namespace CloudflareFastCDN
                         Source = cachedCandidateIps.Contains(ip.IP) ? "子网缓存" : "ICMP",
                         PingMs = pingDelay > TimeSpan.Zero ? Math.Round(pingDelay.TotalMilliseconds, 2) : null,
                         HttpSuccess = pingResult.success,
-                        HttpTotal = HttpProbeCount,
+                        HttpTotal = httpProbeCount,
                         HttpAvgMs = pingResult.success > 0 ? Math.Round(averageDelay.TotalMilliseconds, 2) : null,
                         Passed = candidatePassed,
-                        Error = pingResult.success >= HttpProbeCount ? null : FormatError(pingResult.error) + skipMessage
+                        Error = pingResult.success >= httpProbeCount ? null : FormatError(pingResult.error) + skipMessage
                     });
                     run.HttpPassed = topHttpList.Count;
                 });
 
                 if (count < httpCandidates.Count)
                 {
-                    var delay = GetRandomDelay(FinalCandidateMinInterval, FinalCandidateMaxInterval);
-                    Console.WriteLine($"等待{delay.TotalSeconds:0}秒后测试下一个HTTP候选节点");
-                    await Task.Delay(delay);
+                    var delay = GetRandomDelay(candidateMinInterval, candidateMaxInterval);
+                    if (delay > TimeSpan.Zero)
+                    {
+                        Console.WriteLine($"等待{delay.TotalSeconds:0}秒后测试下一个HTTP候选节点");
+                        await Task.Delay(delay);
+                    }
                 }
             }
 
             List<PingData> topNData;
             if (topHttpList.Any())
             {
-                if (!AppConfig.BandwidthPriority)
+                if (!selectionSettings.BandwidthPriority)
                 {
                     topHttpList.Sort((left, right) => left.Delay.TotalMicroseconds.CompareTo(right.Delay.TotalMicroseconds));
                     topNData = topHttpList.Take(requiredCount).ToList();
@@ -726,9 +740,12 @@ namespace CloudflareFastCDN
 
                         if (speedIndex < topHttpList.Count - 1)
                         {
-                            var delay = GetRandomDelay(FinalCandidateMinInterval, FinalCandidateMaxInterval);
-                            Console.WriteLine($"等待{delay.TotalSeconds:0}秒后测速下一个候选节点");
-                            await Task.Delay(delay);
+                            var delay = GetRandomDelay(candidateMinInterval, candidateMaxInterval);
+                            if (delay > TimeSpan.Zero)
+                            {
+                                Console.WriteLine($"等待{delay.TotalSeconds:0}秒后测速下一个候选节点");
+                                await Task.Delay(delay);
+                            }
                         }
                     }
 

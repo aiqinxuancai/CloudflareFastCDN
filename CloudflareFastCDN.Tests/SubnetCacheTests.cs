@@ -192,4 +192,19 @@ public sealed class SubnetCacheTests : IDisposable
             Assert.Null(item.AddedAt);
         });
     }
+
+    [Fact]
+    public void CustomMaxSubnetsLimitTrimsAutomaticAndPreservesManual()
+    {
+        var cache = new SubnetCache(_ipFile, _cacheFile, maxSubnets: 3);
+        cache.Load();
+        Assert.True(cache.AddManual("172.64.1.0/24").Ok);
+        cache.AddOrUpdate("104.16.1.0/24", 40);
+        cache.AddOrUpdate("104.16.2.0/24", 50);
+        cache.AddOrUpdate("104.16.3.0/24", 30);
+
+        var snapshot = cache.Snapshot();
+        Assert.Equal(3, snapshot.Count);
+        Assert.Equal(new[] { "172.64.1.0/24", "104.16.3.0/24", "104.16.1.0/24" }, snapshot.Select(item => item.Subnet));
+    }
 }

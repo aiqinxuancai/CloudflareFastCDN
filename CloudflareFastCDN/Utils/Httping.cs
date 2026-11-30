@@ -8,8 +8,6 @@ namespace CloudflareFastCDN.Utils
     public class Httping
     {
         private const string DefaultProbeUrl = "https://www.visa.cn/";
-        private const int DefaultSpeedTestBytes = 4 * 1024 * 1024;
-        private static readonly TimeSpan BackoffPause = TimeSpan.FromMinutes(5);
         private static readonly string UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
 
         public async Task<(int success, TimeSpan totalDelay, string error)> Ping(IPAddress ip, int pingCount = 3, TimeSpan? minInterval = null, TimeSpan? maxInterval = null)
@@ -62,11 +60,11 @@ namespace CloudflareFastCDN.Utils
             return (success, totalDelay, lastError, false);
         }
 
-        public async Task<(bool success, TimeSpan delay, string error)> SinglePing(IPAddress ip, bool pauseAfterBackoff = true)
+        public async Task<(bool success, TimeSpan delay, string error)> SinglePing(IPAddress ip, bool pauseAfterBackoff = true, CancellationToken cancellationToken = default)
         {
             var probeTimeout = TimeSpan.FromMilliseconds(AppConfig.HttpProbeTimeoutMs);
             using var client = CreateClient(ip, probeTimeout);
-            var pingResult = await SendProbeAsync(client, probeTimeout);
+            var pingResult = await SendProbeAsync(client, probeTimeout, cancellationToken);
             if (pauseAfterBackoff && pingResult.shouldBackoff)
             {
                 await PauseAfterBackoffAsync(pingResult.error);
@@ -75,12 +73,13 @@ namespace CloudflareFastCDN.Utils
             return (pingResult.success, pingResult.delay, pingResult.error);
         }
 
-        public async Task<(bool success, bool missing, double mbps, long bytesRead, TimeSpan duration, string error)> SpeedTest(IPAddress ip, int maxBytes = DefaultSpeedTestBytes)
+        public async Task<(bool success, bool missing, double mbps, long bytesRead, TimeSpan duration, string error)> SpeedTest(IPAddress ip, int? maxBytes = null)
         {
+            var targetBytes = maxBytes ?? AppConfig.HttpSpeedTestMaxMb * 1024 * 1024;
             var speedTestTimeout = TimeSpan.FromMilliseconds(AppConfig.HttpSpeedTestTimeoutMs);
             var speedTestIdleTimeout = TimeSpan.FromMilliseconds(AppConfig.HttpSpeedTestIdleTimeoutMs);
             using var client = CreateClient(ip, speedTestTimeout);
-            var speedResult = await DownloadSpeedTestAsync(client, maxBytes, speedTestTimeout, speedTestIdleTimeout);
+            var speedResult = await DownloadSpeedTestAsync(client, targetBytes, speedTestTimeout, speedTestIdleTimeout);
             if (speedResult.shouldBackoff)
             {
                 await PauseAfterBackoffAsync(speedResult.error);
@@ -145,17 +144,18 @@ namespace CloudflareFastCDN.Utils
             return client;
         }
 
-        private static async Task<(bool success, TimeSpan delay, string error, bool shouldBackoff, bool skipNode)> SendProbeAsync(HttpClient client, TimeSpan timeout)
+        private static async Task<(bool success, TimeSpan delay, string error, bool shouldBackoff, bool skipNode)> SendProbeAsync(HttpClient client, TimeSpan timeout, CancellationToken cancellationToken = default)
         {
-            var getResult = await SendAsync(client, HttpMethod.Get, timeout);
+            var getResult = await SendAsync(client, HttpMethod.Get, timeout, cancellationToken);
             return (getResult.success, getResult.delay, getResult.error, getResult.shouldBackoff, getResult.skipNode);
         }
 
-        private static async Task<(bool success, TimeSpan delay, HttpStatusCode statusCode, string error, bool shouldBackoff, bool skipNode)> SendAsync(HttpClient client, HttpMethod method, TimeSpan timeout)
+        private static async Task<(bool success, TimeSpan delay, HttpStatusCode statusCode, string error, bool shouldBackoff, bool skipNode)> SendAsync(HttpClient client, HttpMethod method, TimeSpan timeout, CancellationToken cancellationToken = default)
         {
             using var request = new HttpRequestMessage(method, GetProbeUri());
             var stopwatch = Stopwatch.StartNew();
-            using var timeoutCts = new CancellationTokenSource(timeout);
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutCts.CancelAfter(timeout);
 
             try
             {
@@ -172,6 +172,10 @@ namespace CloudflareFastCDN.Utils
                 var skipNode = response.StatusCode == HttpStatusCode.Forbidden;
                 return (false, TimeSpan.Zero, response.StatusCode, error, !skipNode && ShouldBackoff(response.StatusCode), skipNode);
             }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (OperationCanceledException ex) when (timeoutCts.IsCancellationRequested)
             {
                 Debug.WriteLine($"HTTP probe timed out after {timeout.TotalMilliseconds:0}ms: {ex.Message}");
@@ -186,8 +190,15 @@ namespace CloudflareFastCDN.Utils
 
         private static async Task PauseAfterBackoffAsync(string error)
         {
-            Console.WriteLine($"HTTP Ping触发退避：{error}，暂停{BackoffPause.TotalSeconds:0}秒后继续");
-            await Task.Delay(BackoffPause);
+            var pause = TimeSpan.FromSeconds(AppConfig.HttpBackoffPauseSec);
+            if (pause <= TimeSpan.Zero)
+            {
+                Console.WriteLine($"HTTP Ping触发退避：{error}，退避暂停已关闭，继续执行");
+                return;
+            }
+
+            Console.WriteLine($"HTTP Ping触发退避：{error}，暂停{pause.TotalSeconds:0}秒后继续");
+            await Task.Delay(pause);
         }
 
         private static async Task<(bool success, bool missing, double mbps, long bytesRead, TimeSpan duration, string error, bool shouldBackoff)> DownloadSpeedTestAsync(HttpClient client, int maxBytes, TimeSpan totalTimeout, TimeSpan idleTimeout)

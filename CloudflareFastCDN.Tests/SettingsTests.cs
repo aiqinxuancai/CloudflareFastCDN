@@ -444,6 +444,163 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(50, revalidation.IpMaxIntervalSec);
     }
 
+    [Fact]
+    public void SelectionHttpAndScheduleNumericSettingsHaveDefaultsAndPersist()
+    {
+        SettingsManager.Initialize(Array.Empty<string>(), isDocker: false, _ => null);
+
+        Assert.Equal(10, AppConfig.MaxCachedSubnets);
+        Assert.Equal(2, AppConfig.SubnetProbePingCount);
+        Assert.Equal(3, AppConfig.SubnetEvictThreshold);
+        Assert.Equal(1000, AppConfig.PingTimeoutMs);
+        Assert.Equal(443, AppConfig.TcpPingPort);
+        Assert.Equal(4, AppConfig.FirstRoundPingCount);
+        Assert.Equal(0, AppConfig.FirstRoundMaxPacketLoss);
+        Assert.Equal(25, AppConfig.SecondRoundCandidatePercent);
+        Assert.Equal(5, AppConfig.SecondRoundPingCount);
+        Assert.Equal(0, AppConfig.SecondRoundMaxPacketLoss);
+        Assert.Equal(3, AppConfig.HttpProbeCount);
+        Assert.Equal(2, AppConfig.HttpMinSuccessCount);
+        Assert.Equal(5, AppConfig.HttpProbeMinIntervalSec);
+        Assert.Equal(8, AppConfig.HttpProbeMaxIntervalSec);
+        Assert.Equal(30, AppConfig.HttpCandidateMinIntervalSec);
+        Assert.Equal(45, AppConfig.HttpCandidateMaxIntervalSec);
+        Assert.Equal(300, AppConfig.HttpBackoffPauseSec);
+        Assert.Equal(4, AppConfig.HttpSpeedTestMaxMb);
+        Assert.Equal(5, AppConfig.SupplementalHttpCheckIntervalMinutes);
+        Assert.Equal(3, AppConfig.SupplementalHttpCheckCount);
+
+        var updated = Update(new()
+        {
+            ["selection.httpCandidateCount"] = "20",
+            ["selection.maxCachedSubnets"] = "25",
+            ["selection.cachedCandidateCount"] = "12",
+            ["selection.subnetProbePingCount"] = "4",
+            ["selection.subnetEvictThreshold"] = "5",
+            ["selection.pingTimeoutMs"] = "2000",
+            ["selection.tcpPingPort"] = "8443",
+            ["selection.firstRoundPingCount"] = "6",
+            ["selection.firstRoundMaxPacketLoss"] = "1",
+            ["selection.secondRoundCandidatePercent"] = "40",
+            ["selection.secondRoundPingCount"] = "8",
+            ["selection.secondRoundMaxPacketLoss"] = "2",
+            ["http.probeCount"] = "5",
+            ["http.minSuccessCount"] = "4",
+            ["http.probeMinIntervalSec"] = "2",
+            ["http.probeMaxIntervalSec"] = "4",
+            ["http.candidateMinIntervalSec"] = "10",
+            ["http.candidateMaxIntervalSec"] = "15",
+            ["http.backoffPauseSec"] = "0",
+            ["http.speedTestMaxMb"] = "8",
+            ["schedule.supplementalHttpCheckIntervalMinutes"] = "10",
+            ["schedule.supplementalHttpCheckCount"] = "4"
+        });
+        Assert.True(updated.Ok);
+        Assert.Equal(25, AppConfig.MaxCachedSubnets);
+        Assert.Equal(12, AppConfig.CachedCandidateCount);
+        Assert.Equal(4, AppConfig.SubnetProbePingCount);
+        Assert.Equal(5, AppConfig.SubnetEvictThreshold);
+        Assert.Equal(2000, AppConfig.PingTimeoutMs);
+        Assert.Equal(8443, AppConfig.TcpPingPort);
+        Assert.Equal(6, AppConfig.FirstRoundPingCount);
+        Assert.Equal(1, AppConfig.FirstRoundMaxPacketLoss);
+        Assert.Equal(40, AppConfig.SecondRoundCandidatePercent);
+        Assert.Equal(8, AppConfig.SecondRoundPingCount);
+        Assert.Equal(2, AppConfig.SecondRoundMaxPacketLoss);
+        Assert.Equal(5, AppConfig.HttpProbeCount);
+        Assert.Equal(4, AppConfig.HttpMinSuccessCount);
+        Assert.Equal(2, AppConfig.HttpProbeMinIntervalSec);
+        Assert.Equal(4, AppConfig.HttpProbeMaxIntervalSec);
+        Assert.Equal(10, AppConfig.HttpCandidateMinIntervalSec);
+        Assert.Equal(15, AppConfig.HttpCandidateMaxIntervalSec);
+        Assert.Equal(0, AppConfig.HttpBackoffPauseSec);
+        Assert.Equal(8, AppConfig.HttpSpeedTestMaxMb);
+        Assert.Equal(10, AppConfig.SupplementalHttpCheckIntervalMinutes);
+        Assert.Equal(4, AppConfig.SupplementalHttpCheckCount);
+    }
+
+    [Fact]
+    public void SelectionAndHttpCrossFieldConstraintsAreValidated()
+    {
+        SettingsManager.Initialize(Array.Empty<string>(), isDocker: false, _ => null);
+
+        // 子网缓存 IP 数不能大于子网缓存上限
+        var shrinkSubnets = Update(new() { ["selection.maxCachedSubnets"] = "2" });
+        Assert.False(shrinkSubnets.Ok);
+        Assert.Contains("selection.maxCachedSubnets", shrinkSubnets.Errors.Keys);
+
+        Assert.True(Update(new() { ["selection.httpCandidateCount"] = "15" }).Ok);
+        var tooManyCached = Update(new() { ["selection.cachedCandidateCount"] = "11" });
+        Assert.False(tooManyCached.Ok);
+        Assert.Contains("selection.cachedCandidateCount", tooManyCached.Errors.Keys);
+
+        // 允许最大丢包须小于 Ping 次数
+        var badFirstLoss = Update(new() { ["selection.firstRoundMaxPacketLoss"] = "4" });
+        Assert.False(badFirstLoss.Ok);
+        Assert.Contains("selection.firstRoundMaxPacketLoss", badFirstLoss.Errors.Keys);
+
+        var badSecondLoss = Update(new() { ["selection.secondRoundMaxPacketLoss"] = "5" });
+        Assert.False(badSecondLoss.Ok);
+        Assert.Contains("selection.secondRoundMaxPacketLoss", badSecondLoss.Errors.Keys);
+
+        // HTTP 最少成功次数不能大于检测次数
+        var badMinSuccess = Update(new() { ["http.minSuccessCount"] = "4" });
+        Assert.False(badMinSuccess.Ok);
+        Assert.Contains("http.minSuccessCount", badMinSuccess.Errors.Keys);
+
+        var shrinkProbeCount = Update(new() { ["http.probeCount"] = "1" });
+        Assert.False(shrinkProbeCount.Ok);
+        Assert.Contains("http.probeCount", shrinkProbeCount.Errors.Keys);
+
+        // HTTP 最小间隔不能大于最大间隔
+        var badProbeMin = Update(new() { ["http.probeMinIntervalSec"] = "10" });
+        Assert.False(badProbeMin.Ok);
+        Assert.Contains("http.probeMinIntervalSec", badProbeMin.Errors.Keys);
+
+        var badCandidateMax = Update(new() { ["http.candidateMaxIntervalSec"] = "10" });
+        Assert.False(badCandidateMax.Ok);
+        Assert.Contains("http.candidateMaxIntervalSec", badCandidateMax.Errors.Keys);
+    }
+
+    [Fact]
+    public void InconsistentSelectionAndHttpSettingsInFileAreSanitized()
+    {
+        File.WriteAllText(SettingsFile, """
+            {
+              "version": 2,
+              "selection": {
+                "httpCandidateCount": 10,
+                "maxCachedSubnets": 2,
+                "cachedCandidateCount": 5,
+                "firstRoundPingCount": 3,
+                "firstRoundMaxPacketLoss": 3,
+                "secondRoundPingCount": 2,
+                "secondRoundMaxPacketLoss": 5
+              },
+              "http": {
+                "probeCount": 2,
+                "minSuccessCount": 4,
+                "probeMinIntervalSec": 10,
+                "probeMaxIntervalSec": 4,
+                "candidateMinIntervalSec": 60,
+                "candidateMaxIntervalSec": 20
+              }
+            }
+            """);
+
+        SettingsManager.Initialize(Array.Empty<string>(), isDocker: false, _ => null);
+
+        var selection = SettingsManager.Current.Selection;
+        Assert.Equal(2, selection.CachedCandidateCount);
+        Assert.Equal(2, selection.FirstRoundMaxPacketLoss);
+        Assert.Equal(1, selection.SecondRoundMaxPacketLoss);
+
+        var http = SettingsManager.Current.Http;
+        Assert.Equal(2, http.MinSuccessCount);
+        Assert.Equal(10, http.ProbeMaxIntervalSec);
+        Assert.Equal(60, http.CandidateMaxIntervalSec);
+    }
+
     private static SettingsUpdateResponse Update(Dictionary<string, string?>? values = null, DomainItem[]? domains = null) =>
         SettingsManager.Update(new SettingsUpdateRequest { Values = values ?? new(), Domains = domains?.ToList() });
 

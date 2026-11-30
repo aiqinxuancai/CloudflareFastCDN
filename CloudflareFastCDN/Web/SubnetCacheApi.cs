@@ -15,9 +15,9 @@ namespace CloudflareFastCDN.Web
             return new SubnetCacheResponse
             {
                 Version = version,
-                MaxSubnets = SubnetCache.MaxSubnets,
-                EvictThreshold = SubnetCache.EvictThreshold,
-                SampleCount = Math.Min(AppConfig.CachedCandidateCount, AppConfig.HttpCandidateCount),
+                MaxSubnets = AppConfig.MaxCachedSubnets,
+                EvictThreshold = AppConfig.SubnetEvictThreshold,
+                SampleCount = Math.Min(AppConfig.CachedCandidateCount, Math.Min(AppConfig.HttpCandidateCount, AppConfig.MaxCachedSubnets)),
                 Subnets = cache.Snapshot().Select(record => new SubnetCacheEntry
                 {
                     Subnet = record.Subnet,

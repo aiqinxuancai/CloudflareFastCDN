@@ -164,13 +164,13 @@ flowchart LR
 <summary><b>筛选与复检的细节</b></summary>
 
 - **首次启动预检**：解析所有已排名域名的 A 记录，对去重后的每个 IPv4 地址做一次 HTTP 检查，并以检查延迟作为后续复检的初始基线。任一域名解析失败、没有 IPv4 地址或检查失败时立即全量优选；全部正常时不改写 DNS，直接进入等待周期。启用 `schedule.forceInitialFullSelection` 可让首次启动必定全量优选。
-- **第二轮 ICMP**：选取本轮实际抽样数量的前 25%（向上取整），例如抽样 400 个时取 100 个。
+- **两轮 ICMP**：第 1 轮默认 4 次 Ping、0 丢包（`selection.firstRoundPingCount` / `selection.firstRoundMaxPacketLoss`）；第 2 轮默认选取本轮实际抽样数量的前 25%（向上取整，如抽样 400 个时取 100 个，可通过 `selection.secondRoundCandidatePercent` 调整），默认 5 次 Ping、0 丢包（`selection.secondRoundPingCount` / `selection.secondRoundMaxPacketLoss`）。
 - **最终候选**：共 `selection.httpCandidateCount` 个，其中 `selection.cachedCandidateCount` 个名额留给子网缓存（从延迟最低的缓存子网中各随机取一个 IP，通过 TCP Ping 即入选），其余取第二轮 ICMP 的靠前结果；缓存通过的 IP 不足时由 ICMP 结果补足。
-- **子网缓存**：每轮 Top1 所在的 `/24` 子网会被缓存（最多 10 个，按延迟排序），连续 3 次 TCP Ping 失败的子网自动移除。概览页的「子网缓存」可以查看全部子网，并手动添加（输入 `/24` 子网或子网内任意 IP，须在 IP 网段列表内）或删除；手动添加的子网固定排在最前，每轮优先抽样，不会因缓存已满被挤出。
-- **HTTP 验证**：浏览器导航风格的 `GET` 请求，优先 HTTP/2，只读取响应头；收到 `HTTP 403 Forbidden (GET)` 或超时会立即跳过当前节点。
+- **子网缓存**：每轮 Top1 所在的 `/24` 子网会被缓存（默认最多 `10` 个，可通过 `selection.maxCachedSubnets` 调整，按延迟排序），连续多次 TCP Ping 失败（默认 `3` 次，`selection.subnetEvictThreshold`）的子网自动移除。概览页的「子网缓存」可以查看全部子网，并手动添加（输入 `/24` 子网或子网内任意 IP，须在 IP 网段列表内）或删除；手动添加的子网固定排在最前，每轮优先抽样，不会因缓存已满被挤出。
+- **HTTP 验证**：浏览器导航风格的 `GET` 请求，优先 HTTP/2，只读取响应头；默认每个候选探测 3 次、至少成功 2 次（`http.probeCount` / `http.minSuccessCount`）；收到 `HTTP 403 Forbidden (GET)` 或超时会立即跳过当前节点，收到 `HTTP 429` 或测速超时等会触发退避暂停（默认 300 秒，`http.backoffPauseSec`）。
 - **复检**：等待结束后按「复检参数」中的检测次数与间隔复检全部已分配 IP，不会在第一个异常处停止。默认动态延迟阈值为 `max(300ms, 当前基线 × 2)`（可通过 `revalidation.delayMultiplier` / `revalidation.minDelayThresholdMs` 调整，倍率设为 `0` 可关闭动态阈值），也可以通过 `revalidation.maxDelayMs` 设置最大允许 HTTP 延迟上限（大于该值即触发优选）；HTTP 失败、错误码或超时同样视为异常；复检通过且延迟低于基线时会下调基线。
 - **局部优选**：只为异常 IP 对应的域名重新优选并更新 DNS，排除当前已分配的 IP；新 IP 不足或 DNS 更新失败时保留原分配，下个周期继续。通过验证的 IP 少于最高名次时，缺少的名次同样在下个周期补齐。
-- **补充检查**：启用 `schedule.supplementalHttpCheck` 后，等待期间每 5 分钟检查一次 Top1，连续 3 次失败提前优选。
+- **补充检查**：启用 `schedule.supplementalHttpCheck` 后，等待期间定期检查一次 Top1（默认每 5 分钟，连续 3 次失败提前优选，可通过 `schedule.supplementalHttpCheckIntervalMinutes` / `schedule.supplementalHttpCheckCount` 调整）。
 - **IP 网段列表**：优先读取数据目录中的 `ip.txt`（「启动时更新 IP 段」下载的列表，也可以放入自定义列表），不存在时使用随程序发布的列表。
 
 手动「立即优选」、DNS 配置变更以及强制首次全量优选始终执行全量优选。
@@ -213,8 +213,18 @@ flowchart LR
     "maxIps": 400,
     "httpCandidateCount": 10,
     "cachedCandidateCount": 3,
+    "maxCachedSubnets": 10,
+    "subnetProbePingCount": 2,
+    "subnetEvictThreshold": 3,
     "pingThreads": 8,
     "pingIntervalMs": 150,
+    "pingTimeoutMs": 1000,
+    "tcpPingPort": 443,
+    "firstRoundPingCount": 4,
+    "firstRoundMaxPacketLoss": 0,
+    "secondRoundCandidatePercent": 25,
+    "secondRoundPingCount": 5,
+    "secondRoundMaxPacketLoss": 0,
     "bandwidthPriority": false,
     "updateIpList": false
   },
@@ -222,6 +232,14 @@ flowchart LR
     "probeUrl": "https://www.visa.cn/",
     "probeHeaders": { "X-CDN-Probe-Token": "your_random_token" },
     "probeTimeoutMs": 4000,
+    "probeCount": 3,
+    "minSuccessCount": 2,
+    "probeMinIntervalSec": 5,
+    "probeMaxIntervalSec": 8,
+    "candidateMinIntervalSec": 30,
+    "candidateMaxIntervalSec": 45,
+    "backoffPauseSec": 300,
+    "speedTestMaxMb": 4,
     "speedTestTimeoutMs": 10000,
     "speedTestIdleTimeoutMs": 3000
   },
@@ -235,7 +253,13 @@ flowchart LR
     "ipMinIntervalSec": 30,
     "ipMaxIntervalSec": 45
   },
-  "schedule": { "runMinutes": 60, "supplementalHttpCheck": false, "forceInitialFullSelection": false },
+  "schedule": {
+    "runMinutes": 60,
+    "supplementalHttpCheck": false,
+    "supplementalHttpCheckIntervalMinutes": 5,
+    "supplementalHttpCheckCount": 3,
+    "forceInitialFullSelection": false
+  },
   "web": { "port": 19401, "host": "", "username": "admin", "password": "" }
 }
 ```
@@ -253,14 +277,32 @@ flowchart LR
 | `dns.*.domains` | 空 | 该服务商的域名列表；`rank` 为 1 ~ 8 表示使用第几名的 IP 更新，省略表示未排名 |
 | `selection.maxIps` | `400` | 每轮最多抽样 IP 数 |
 | `selection.httpCandidateCount` | `10` | 每轮进入最终 HTTP 验证的 IP 数（1 ~ 30，含子网缓存），不能小于已使用的最高名次；每个候选约需 1 分钟验证 |
-| `selection.cachedCandidateCount` | `3` | 每轮从子网缓存中取出验证的 IP 数（0 ~ 10），不能大于 `httpCandidateCount`，`0` 表示不从缓存取 IP |
+| `selection.cachedCandidateCount` | `3` | 每轮从子网缓存中取出验证的 IP 数（0 ~ 30），不能大于 `httpCandidateCount` 和 `maxCachedSubnets`，`0` 表示不从缓存取 IP |
+| `selection.maxCachedSubnets` | `10` | 子网缓存最多保存的历史优选 `/24` 子网数（1 ~ 100）；手动添加的子网不会因缓存已满被挤出 |
+| `selection.subnetProbePingCount` | `2` | 子网缓存阶段对每个抽样 IP 的 TCP Ping 次数（1 ~ 10） |
+| `selection.subnetEvictThreshold` | `3` | 缓存中的子网连续 TCP Ping 失败达到此次数后自动移除（1 ~ 20） |
 | `selection.pingThreads` | `8` | Ping 并发线程数 |
-| `selection.pingIntervalMs` | `150` | 单次 Ping 间隔（毫秒） |
+| `selection.pingIntervalMs` | `150` | 同一 IP 两次 ICMP Ping 间隔（毫秒） |
+| `selection.pingTimeoutMs` | `1000` | 单次 ICMP / TCP Ping 超时（毫秒，100 ~ 10000） |
+| `selection.tcpPingPort` | `443` | 子网缓存阶段 TCP Ping 探测的目标端口（1 ~ 65535） |
+| `selection.firstRoundPingCount` | `4` | 第 1 轮全量 ICMP Ping 次数（1 ~ 20） |
+| `selection.firstRoundMaxPacketLoss` | `0` | 第 1 轮 ICMP Ping 允许的最大丢包次数（须小于 `firstRoundPingCount`） |
+| `selection.secondRoundCandidatePercent` | `25` | 第 2 轮 ICMP Ping 选取抽样总数的前百分之多少（1 ~ 100，向上取整） |
+| `selection.secondRoundPingCount` | `5` | 第 2 轮 ICMP Ping 次数（1 ~ 20） |
+| `selection.secondRoundMaxPacketLoss` | `0` | 第 2 轮 ICMP Ping 允许的最大丢包次数（须小于 `secondRoundPingCount`） |
 | `selection.bandwidthPriority` | `false` | 启用带宽优选（下载 `/speedtest` 测速），失败自动回退延迟优选 |
 | `selection.updateIpList` | `false` | 启动时更新 Cloudflare 官方 IPv4 网段列表并保存到数据目录（重启后生效） |
 | `http.probeUrl` | `https://www.visa.cn/` | HTTP 验证地址，建议使用已开启 Cloudflare 代理（黄云）的自有站点 |
 | `http.probeHeaders` | 空 | HTTP 验证和测速请求附加的请求头，页面中每行一个 `Header-Name: Value` |
 | `http.probeTimeoutMs` | `4000` | HTTP 验证超时（毫秒） |
+| `http.probeCount` | `3` | 优选最终 HTTP 验证阶段，对每个候选 IP 的探测次数（1 ~ 10） |
+| `http.minSuccessCount` | `2` | 候选 IP 通过最终 HTTP 验证的最少成功次数（1 ~ 10，不能大于 `probeCount`） |
+| `http.probeMinIntervalSec` | `5` | 优选阶段同一候选 IP 两次 HTTP 探测之间的最小随机间隔（秒，0 ~ 300） |
+| `http.probeMaxIntervalSec` | `8` | 优选阶段同一候选 IP 两次 HTTP 探测之间的最大随机间隔（秒，0 ~ 300），不能小于最小间隔 |
+| `http.candidateMinIntervalSec` | `30` | 优选阶段不同候选 IP（含下载测速）之间的最小随机间隔（秒，0 ~ 600） |
+| `http.candidateMaxIntervalSec` | `45` | 优选阶段不同候选 IP（含下载测速）之间的最大随机间隔（秒，0 ~ 600），不能小于最小间隔 |
+| `http.backoffPauseSec` | `300` | 触发 HTTP 退避（429、测速超时等）后的暂停时间（秒，0 ~ 3600），`0` 表示不暂停 |
+| `http.speedTestMaxMb` | `4` | 带宽优先模式下单次下载测速最大读取数据量（MB，1 ~ 100） |
 | `http.speedTestTimeoutMs` | `10000` | 测速总超时（毫秒） |
 | `http.speedTestIdleTimeoutMs` | `3000` | 测速读取空闲超时（毫秒） |
 | `revalidation.maxDelayMs` | `0` | 复检 HTTP 平均延迟大于该值（毫秒）时触发优选（0 ~ 120000），`0` 表示不限制 |
@@ -272,7 +314,9 @@ flowchart LR
 | `revalidation.ipMinIntervalSec` | `30` | 复检不同已分配 IP 之间的最小随机间隔（秒，0 ~ 600） |
 | `revalidation.ipMaxIntervalSec` | `45` | 复检不同已分配 IP 之间的最大随机间隔（秒，0 ~ 600），不能小于最小间隔 |
 | `schedule.runMinutes` | `60` | 每轮完成后等待的分钟数 |
-| `schedule.supplementalHttpCheck` | `false` | 等待期间每 5 分钟补充验证 Top1，连续 3 次失败提前优选 |
+| `schedule.supplementalHttpCheck` | `false` | 开启后等待期间定期补充验证 Top1，连续失败达到设定次数则提前优选 |
+| `schedule.supplementalHttpCheckIntervalMinutes` | `5` | 补充 HTTP 检查间隔（分钟，1 ~ 1440） |
+| `schedule.supplementalHttpCheckCount` | `3` | 每次补充 HTTP 检查最多尝试次数（1 ~ 10），全部失败则提前重新优选 |
 | `schedule.forceInitialFullSelection` | `false` | 跳过首次域名 IP 预检，直接全量优选（重启后生效） |
 | `web.port` | `19401` | 管理页面端口，`0` 表示关闭（之后只能编辑配置文件，缺少有效 DNS 配置时程序直接退出）；重启后生效 |
 | `web.host` | 空（自动） | 监听地址，留空时 Docker 下为 `0.0.0.0`、直接运行时为 `127.0.0.1`；重启后生效 |
@@ -298,7 +342,7 @@ flowchart LR
 <details>
 <summary><b>带宽测速</b></summary>
 
-启用 `selection.bandwidthPriority` 后，程序会访问 `http.probeUrl` 同域下的 `/speedtest` 文件测速，建议准备一个 **≥ 4 MB** 的静态文件；测速失败时自动回退为延迟优选。
+启用 `selection.bandwidthPriority` 后，程序会访问 `http.probeUrl` 同域下的 `/speedtest` 文件测速，单次最多下载 `http.speedTestMaxMb`（默认 4 MB），建议准备一个不小于该大小的静态文件；测速失败时自动回退为延迟优选。
 
 </details>
 

@@ -45,9 +45,12 @@ namespace CloudflareFastCDN.Utils
         private readonly object _sync = new();
         private readonly string? _ipFile;
         private readonly string _cacheFile;
+        private readonly int? _maxSubnetsOverride;
         private List<SubnetRecord> _subnets = new();
         private List<(IPAddress Network, int Prefix)> _cfRanges = new();
         private int _version;
+
+        private int EffectiveMaxSubnets => Math.Max(1, _maxSubnetsOverride ?? AppConfig.MaxCachedSubnets);
 
         public int SubnetCount
         {
@@ -65,10 +68,40 @@ namespace CloudflareFastCDN.Utils
 
         /// <param name="ipFile">网段列表文件；为空时每次读取 <see cref="AppPaths.IpListFile"/>。</param>
         /// <param name="cacheFile">缓存文件；为空时使用数据目录中的 subnet_cache.json。</param>
-        public SubnetCache(string? ipFile = null, string? cacheFile = null)
+        /// <param name="maxSubnets">缓存上限覆盖值；为空时始终读取 <see cref="AppConfig.MaxCachedSubnets"/>。</param>
+        public SubnetCache(string? ipFile = null, string? cacheFile = null, int? maxSubnets = null)
         {
             _ipFile = ipFile;
             _cacheFile = cacheFile ?? AppPaths.DataFile(CacheFileName);
+            _maxSubnetsOverride = maxSubnets;
+        }
+
+        internal static void TrimSharedIfInitialized()
+        {
+            if (SharedInstance.IsValueCreated)
+            {
+                SharedInstance.Value.TrimToLimit();
+            }
+        }
+
+        public void TrimToLimit()
+        {
+            bool trimmed;
+            lock (_sync)
+            {
+                var before = _subnets.Count;
+                TrimLocked(EffectiveMaxSubnets);
+                trimmed = _subnets.Count != before;
+                if (trimmed)
+                {
+                    _version++;
+                }
+            }
+
+            if (trimmed)
+            {
+                Save();
+            }
         }
 
         public void Load()
@@ -210,7 +243,7 @@ namespace CloudflareFastCDN.Utils
                 }
 
                 SortLocked();
-                TrimLocked();
+                TrimLocked(EffectiveMaxSubnets);
                 _version++;
             }
         }
@@ -235,11 +268,12 @@ namespace CloudflareFastCDN.Utils
                 if (_subnets.Any(s => s.Subnet == subnet))
                     return new SubnetEditResult(false, $"{subnet} 已在子网缓存中");
 
-                if (_subnets.Count >= MaxSubnets)
+                var maxSubnets = EffectiveMaxSubnets;
+                if (_subnets.Count >= maxSubnets)
                 {
                     var slowestAuto = _subnets.LastOrDefault(s => !s.Manual);
                     if (slowestAuto == null)
-                        return new SubnetEditResult(false, $"子网缓存已满（最多 {MaxSubnets} 个），请先删除不需要的子网");
+                        return new SubnetEditResult(false, $"子网缓存已满（最多 {maxSubnets} 个），请先删除不需要的子网");
 
                     _subnets.Remove(slowestAuto);
                     evicted = slowestAuto.Subnet;
@@ -338,6 +372,51 @@ namespace CloudflareFastCDN.Utils
         }
 
         /// <summary>
+        /// 从全部已缓存的 /24 子网中随机抽取指定数量的不重复 IP（供快捷 HTTP 测速使用）。
+        /// 请求数量大于缓存子网数时会轮转不同子网补足。
+        /// </summary>
+        public List<(IPAddress IP, string Subnet)> SampleRandomIPs(int count)
+        {
+            var result = new List<(IPAddress, string)>();
+            if (count <= 0)
+            {
+                return result;
+            }
+
+            List<string> subnets;
+            lock (_sync)
+            {
+                subnets = _subnets.Select(record => record.Subnet).ToList();
+            }
+
+            if (subnets.Count == 0)
+            {
+                return result;
+            }
+
+            var rng = Random.Shared;
+            for (int i = subnets.Count - 1; i > 0; i--)
+            {
+                int j = rng.Next(i + 1);
+                (subnets[i], subnets[j]) = (subnets[j], subnets[i]);
+            }
+
+            var seen = new HashSet<IPAddress>();
+            var maxAttempts = count * 12;
+            for (int attempt = 0; attempt < maxAttempts && result.Count < count; attempt++)
+            {
+                var subnet = subnets[attempt % subnets.Count];
+                var ip = GetRandomIPFromSubnet24(subnet, rng);
+                if (ip != null && seen.Add(ip))
+                {
+                    result.Add((ip, subnet));
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
         /// Updates consecutive-failure counters based on TcpPing results from the subnet cache phase.
         /// Subnets whose sampled IP passed have their counter reset to 0.
         /// Subnets whose sampled IP failed have their counter incremented; once it reaches
@@ -348,8 +427,9 @@ namespace CloudflareFastCDN.Utils
         public bool RecordTcpPingOutcomes(
             IEnumerable<(IPAddress IP, string Subnet)> sampled,
             IEnumerable<IPAddress> passedIPs,
-            int evictThreshold = EvictThreshold)
+            int? evictThreshold = null)
         {
+            var threshold = Math.Max(1, evictThreshold ?? AppConfig.SubnetEvictThreshold);
             var passedSet = new HashSet<IPAddress>(passedIPs);
             var toRemove = new List<string>();
 
@@ -368,7 +448,7 @@ namespace CloudflareFastCDN.Utils
                     else
                     {
                         record.ConsecutiveFailures++;
-                        if (record.ConsecutiveFailures >= evictThreshold)
+                        if (record.ConsecutiveFailures >= threshold)
                         {
                             toRemove.Add(subnet);
                             Console.WriteLine($"子网缓存淘汰：{subnet} 连续{record.ConsecutiveFailures}次TCP Ping失败，已移除");
@@ -407,9 +487,9 @@ namespace CloudflareFastCDN.Utils
         }
 
         /// <summary>超出上限时从末尾移除自动子网；手动子网不会被挤出。</summary>
-        private void TrimLocked()
+        private void TrimLocked(int maxSubnets)
         {
-            while (_subnets.Count > MaxSubnets)
+            while (_subnets.Count > maxSubnets)
             {
                 var index = _subnets.FindLastIndex(s => !s.Manual);
                 if (index < 0)

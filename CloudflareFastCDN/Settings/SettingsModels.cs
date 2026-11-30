@@ -70,8 +70,35 @@ namespace CloudflareFastCDN.Settings
         /// <summary>每轮从子网缓存中抽取验证的 IP 数量，0 表示不使用子网缓存。</summary>
         public int CachedCandidateCount { get; set; } = 3;
 
+        /// <summary>子网缓存最多保存的历史优选 /24 子网数量。</summary>
+        public int MaxCachedSubnets { get; set; } = 10;
+
+        /// <summary>子网缓存阶段对每个抽样 IP 发起的 TCP Ping 次数。</summary>
+        public int SubnetProbePingCount { get; set; } = 2;
+
+        /// <summary>子网缓存中连续 TCP Ping 失败达到此次数后自动移除。</summary>
+        public int SubnetEvictThreshold { get; set; } = 3;
+
         public int PingThreads { get; set; } = 8;
         public int PingIntervalMs { get; set; } = 150;
+        public int PingTimeoutMs { get; set; } = 1000;
+        public int TcpPingPort { get; set; } = 443;
+
+        /// <summary>第 1 轮全量 ICMP Ping 次数。</summary>
+        public int FirstRoundPingCount { get; set; } = 4;
+
+        /// <summary>第 1 轮 ICMP Ping 允许的最大丢包次数。</summary>
+        public int FirstRoundMaxPacketLoss { get; set; }
+
+        /// <summary>第 2 轮 ICMP 候选数量占本轮抽样总数的百分比（向上取整）。</summary>
+        public int SecondRoundCandidatePercent { get; set; } = 25;
+
+        /// <summary>第 2 轮 ICMP Ping 次数。</summary>
+        public int SecondRoundPingCount { get; set; } = 5;
+
+        /// <summary>第 2 轮 ICMP Ping 允许的最大丢包次数。</summary>
+        public int SecondRoundMaxPacketLoss { get; set; }
+
         public bool BandwidthPriority { get; set; }
         public bool UpdateIpList { get; set; }
     }
@@ -81,6 +108,14 @@ namespace CloudflareFastCDN.Settings
         public string ProbeUrl { get; set; } = "https://www.visa.cn/";
         public Dictionary<string, string> ProbeHeaders { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         public int ProbeTimeoutMs { get; set; } = 4000;
+        public int ProbeCount { get; set; } = 3;
+        public int MinSuccessCount { get; set; } = 2;
+        public int ProbeMinIntervalSec { get; set; } = 5;
+        public int ProbeMaxIntervalSec { get; set; } = 8;
+        public int CandidateMinIntervalSec { get; set; } = 30;
+        public int CandidateMaxIntervalSec { get; set; } = 45;
+        public int BackoffPauseSec { get; set; } = 300;
+        public int SpeedTestMaxMb { get; set; } = 4;
         public int SpeedTestTimeoutMs { get; set; } = 10000;
         public int SpeedTestIdleTimeoutMs { get; set; } = 3000;
     }
@@ -116,6 +151,8 @@ namespace CloudflareFastCDN.Settings
     {
         public int RunMinutes { get; set; } = 60;
         public bool SupplementalHttpCheck { get; set; }
+        public int SupplementalHttpCheckIntervalMinutes { get; set; } = 5;
+        public int SupplementalHttpCheckCount { get; set; } = 3;
         public bool ForceInitialFullSelection { get; set; }
     }
 

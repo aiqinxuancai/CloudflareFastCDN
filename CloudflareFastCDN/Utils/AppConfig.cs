@@ -14,13 +14,31 @@ namespace CloudflareFastCDN.Utils
         public static int MaxIps => Settings.Selection.MaxIps;
         public static int HttpCandidateCount => Settings.Selection.HttpCandidateCount;
         public static int CachedCandidateCount => Settings.Selection.CachedCandidateCount;
+        public static int MaxCachedSubnets => Settings.Selection.MaxCachedSubnets;
+        public static int SubnetProbePingCount => Settings.Selection.SubnetProbePingCount;
+        public static int SubnetEvictThreshold => Settings.Selection.SubnetEvictThreshold;
         public static int PingIntervalMs => Settings.Selection.PingIntervalMs;
+        public static int PingTimeoutMs => Settings.Selection.PingTimeoutMs;
+        public static int TcpPingPort => Settings.Selection.TcpPingPort;
+        public static int FirstRoundPingCount => Settings.Selection.FirstRoundPingCount;
+        public static int FirstRoundMaxPacketLoss => Settings.Selection.FirstRoundMaxPacketLoss;
+        public static int SecondRoundCandidatePercent => Settings.Selection.SecondRoundCandidatePercent;
+        public static int SecondRoundPingCount => Settings.Selection.SecondRoundPingCount;
+        public static int SecondRoundMaxPacketLoss => Settings.Selection.SecondRoundMaxPacketLoss;
         public static bool BandwidthPriority => Settings.Selection.BandwidthPriority;
         public static bool UpdateIPList => Settings.Selection.UpdateIpList;
 
         public static string HttpProbeUrl => Settings.Http.ProbeUrl;
         public static IReadOnlyDictionary<string, string> HttpProbeHeaders => Settings.Http.ProbeHeaders;
         public static int HttpProbeTimeoutMs => Settings.Http.ProbeTimeoutMs;
+        public static int HttpProbeCount => Settings.Http.ProbeCount;
+        public static int HttpMinSuccessCount => Settings.Http.MinSuccessCount;
+        public static int HttpProbeMinIntervalSec => Settings.Http.ProbeMinIntervalSec;
+        public static int HttpProbeMaxIntervalSec => Settings.Http.ProbeMaxIntervalSec;
+        public static int HttpCandidateMinIntervalSec => Settings.Http.CandidateMinIntervalSec;
+        public static int HttpCandidateMaxIntervalSec => Settings.Http.CandidateMaxIntervalSec;
+        public static int HttpBackoffPauseSec => Settings.Http.BackoffPauseSec;
+        public static int HttpSpeedTestMaxMb => Settings.Http.SpeedTestMaxMb;
         public static int HttpSpeedTestTimeoutMs => Settings.Http.SpeedTestTimeoutMs;
         public static int HttpSpeedTestIdleTimeoutMs => Settings.Http.SpeedTestIdleTimeoutMs;
 
@@ -35,6 +53,8 @@ namespace CloudflareFastCDN.Utils
 
         public static int RunMinutes => Settings.Schedule.RunMinutes;
         public static bool EnableSupplementalHttpCheck => Settings.Schedule.SupplementalHttpCheck;
+        public static int SupplementalHttpCheckIntervalMinutes => Settings.Schedule.SupplementalHttpCheckIntervalMinutes;
+        public static int SupplementalHttpCheckCount => Settings.Schedule.SupplementalHttpCheckCount;
         public static bool ForceInitialFullSelection => Settings.Schedule.ForceInitialFullSelection;
 
         public static string WebUsername => Settings.Web.Username;

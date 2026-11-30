@@ -226,9 +226,7 @@ namespace CloudflareFastCDN.Settings
 
                 if (errors.Count == 0)
                 {
-                    var changedKeysSnapshot = request.Values?.Keys ?? Enumerable.Empty<string>();
-                    ValidateCandidateCounts(next, changedKeysSnapshot, errors);
-                    ValidateRevalidationIntervals(next, changedKeysSnapshot, errors);
+                    ValidateCrossFieldConstraints(next, request.Values?.Keys ?? Enumerable.Empty<string>(), errors);
                 }
 
                 if (errors.Count > 0)
@@ -260,6 +258,7 @@ namespace CloudflareFastCDN.Settings
                 }
 
                 var dnsChanged = DnsFingerprint(current) != DnsFingerprint(next);
+                var maxSubnetsShrunk = next.Selection.MaxCachedSubnets < current.Selection.MaxCachedSubnets;
                 Volatile.Write(ref _current, next);
                 Console.WriteLine($"Web管理页面更新了设置：{string.Join(", ", changedKeys)}");
 
@@ -273,6 +272,11 @@ namespace CloudflareFastCDN.Settings
                 var changed = _changed;
                 _changed = NewChangeSignal();
                 changed.TrySetResult();
+
+                if (maxSubnetsShrunk)
+                {
+                    SubnetCache.TrimSharedIfInitialized();
+                }
 
                 return new SettingsUpdateResponse
                 {
@@ -568,10 +572,49 @@ namespace CloudflareFastCDN.Settings
                 selection.CachedCandidateCount = selection.HttpCandidateCount;
             }
 
+            if (selection.CachedCandidateCount > selection.MaxCachedSubnets)
+            {
+                warnings.Add($"配置文件中 selection.cachedCandidateCount（{selection.CachedCandidateCount}）大于 selection.maxCachedSubnets（{selection.MaxCachedSubnets}），本次运行按 {selection.MaxCachedSubnets} 处理");
+                selection.CachedCandidateCount = selection.MaxCachedSubnets;
+            }
+
+            if (selection.FirstRoundMaxPacketLoss >= selection.FirstRoundPingCount)
+            {
+                var clamped = selection.FirstRoundPingCount - 1;
+                warnings.Add($"配置文件中 selection.firstRoundMaxPacketLoss（{selection.FirstRoundMaxPacketLoss}）必须小于 selection.firstRoundPingCount（{selection.FirstRoundPingCount}），本次运行按 {clamped} 处理");
+                selection.FirstRoundMaxPacketLoss = clamped;
+            }
+
+            if (selection.SecondRoundMaxPacketLoss >= selection.SecondRoundPingCount)
+            {
+                var clamped = selection.SecondRoundPingCount - 1;
+                warnings.Add($"配置文件中 selection.secondRoundMaxPacketLoss（{selection.SecondRoundMaxPacketLoss}）必须小于 selection.secondRoundPingCount（{selection.SecondRoundPingCount}），本次运行按 {clamped} 处理");
+                selection.SecondRoundMaxPacketLoss = clamped;
+            }
+
             var highestRank = HighestRank(settings);
             if (highestRank > selection.HttpCandidateCount)
             {
                 warnings.Add($"更新排名中使用了 Top{highestRank}，但每轮候选 IP 数只有 {selection.HttpCandidateCount}，超出的名次可能分配不到 IP");
+            }
+
+            var http = settings.Http;
+            if (http.MinSuccessCount > http.ProbeCount)
+            {
+                warnings.Add($"配置文件中 http.minSuccessCount（{http.MinSuccessCount}）大于 http.probeCount（{http.ProbeCount}），本次运行按 {http.ProbeCount} 处理");
+                http.MinSuccessCount = http.ProbeCount;
+            }
+
+            if (http.ProbeMinIntervalSec > http.ProbeMaxIntervalSec)
+            {
+                warnings.Add($"配置文件中 http.probeMinIntervalSec（{http.ProbeMinIntervalSec}）大于 http.probeMaxIntervalSec（{http.ProbeMaxIntervalSec}），本次运行按最大间隔 {http.ProbeMinIntervalSec} 秒处理");
+                http.ProbeMaxIntervalSec = http.ProbeMinIntervalSec;
+            }
+
+            if (http.CandidateMinIntervalSec > http.CandidateMaxIntervalSec)
+            {
+                warnings.Add($"配置文件中 http.candidateMinIntervalSec（{http.CandidateMinIntervalSec}）大于 http.candidateMaxIntervalSec（{http.CandidateMaxIntervalSec}），本次运行按最大间隔 {http.CandidateMinIntervalSec} 秒处理");
+                http.CandidateMaxIntervalSec = http.CandidateMinIntervalSec;
             }
 
             var revalidation = settings.Revalidation;
@@ -591,56 +634,87 @@ namespace CloudflareFastCDN.Settings
         }
 
         /// <summary>
-        /// 检查相互关联的设置：子网缓存名额不能超过候选总数，候选总数不能少于已使用的最高名次。
+        /// 检查相互关联的设置（候选数/缓存数/排名、丢包上限、最少成功次数、最小/最大间隔）。
         /// 错误挂在本次修改的设置项上，便于页面定位。
         /// </summary>
-        private static void ValidateCandidateCounts(AppSettings settings, IEnumerable<string> changedKeys, Dictionary<string, string> errors)
+        private static void ValidateCrossFieldConstraints(AppSettings settings, IEnumerable<string> changedKeys, Dictionary<string, string> errors)
         {
-            const string candidateKey = "selection.httpCandidateCount";
-            const string cachedKey = "selection.cachedCandidateCount";
             var changed = changedKeys.ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var selection = settings.Selection;
 
+            var selection = settings.Selection;
             if (selection.CachedCandidateCount > selection.HttpCandidateCount)
             {
-                errors[changed.Contains(cachedKey) || !changed.Contains(candidateKey) ? cachedKey : candidateKey] =
-                    $"子网缓存 IP 数（{selection.CachedCandidateCount}）不能大于每轮候选 IP 数（{selection.HttpCandidateCount}）";
+                errors.TryAdd(PickErrorKey(changed, "selection.cachedCandidateCount", "selection.httpCandidateCount"),
+                    $"子网缓存 IP 数（{selection.CachedCandidateCount}）不能大于每轮候选 IP 数（{selection.HttpCandidateCount}）");
+            }
+
+            if (selection.CachedCandidateCount > selection.MaxCachedSubnets)
+            {
+                errors.TryAdd(PickErrorKey(changed, "selection.cachedCandidateCount", "selection.maxCachedSubnets"),
+                    $"子网缓存 IP 数（{selection.CachedCandidateCount}）不能大于子网缓存上限（{selection.MaxCachedSubnets}）");
             }
 
             var highestRank = HighestRank(settings);
             if (highestRank > selection.HttpCandidateCount)
             {
-                if (changed.Contains(candidateKey))
+                if (changed.Contains("selection.httpCandidateCount"))
                 {
-                    errors[candidateKey] = $"更新排名中已使用 Top{highestRank}，每轮候选 IP 数不能小于 {highestRank}";
+                    errors.TryAdd("selection.httpCandidateCount", $"更新排名中已使用 Top{highestRank}，每轮候选 IP 数不能小于 {highestRank}");
                 }
                 else
                 {
-                    errors["domains"] = $"Top{highestRank} 超过了每轮候选 IP 数（{selection.HttpCandidateCount}），请先在优选参数中调大每轮候选 IP 数";
+                    errors.TryAdd("domains", $"Top{highestRank} 超过了每轮候选 IP 数（{selection.HttpCandidateCount}），请先在优选参数中调大每轮候选 IP 数");
                 }
             }
-        }
 
-        private static void ValidateRevalidationIntervals(AppSettings settings, IEnumerable<string> changedKeys, Dictionary<string, string> errors)
-        {
-            const string probeMinKey = "revalidation.probeMinIntervalSec";
-            const string probeMaxKey = "revalidation.probeMaxIntervalSec";
-            const string ipMinKey = "revalidation.ipMinIntervalSec";
-            const string ipMaxKey = "revalidation.ipMaxIntervalSec";
-            var changed = changedKeys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (selection.FirstRoundMaxPacketLoss >= selection.FirstRoundPingCount)
+            {
+                errors.TryAdd(PickErrorKey(changed, "selection.firstRoundMaxPacketLoss", "selection.firstRoundPingCount"),
+                    $"第 1 轮最大允许丢包（{selection.FirstRoundMaxPacketLoss}）必须小于第 1 轮 Ping 次数（{selection.FirstRoundPingCount}）");
+            }
+
+            if (selection.SecondRoundMaxPacketLoss >= selection.SecondRoundPingCount)
+            {
+                errors.TryAdd(PickErrorKey(changed, "selection.secondRoundMaxPacketLoss", "selection.secondRoundPingCount"),
+                    $"第 2 轮最大允许丢包（{selection.SecondRoundMaxPacketLoss}）必须小于第 2 轮 Ping 次数（{selection.SecondRoundPingCount}）");
+            }
+
+            var http = settings.Http;
+            if (http.MinSuccessCount > http.ProbeCount)
+            {
+                errors.TryAdd(PickErrorKey(changed, "http.minSuccessCount", "http.probeCount"),
+                    $"最少成功次数（{http.MinSuccessCount}）不能大于单候选检测次数（{http.ProbeCount}）");
+            }
+
+            if (http.ProbeMinIntervalSec > http.ProbeMaxIntervalSec)
+            {
+                errors.TryAdd(PickErrorKey(changed, "http.probeMaxIntervalSec", "http.probeMinIntervalSec"),
+                    $"单次探测最小间隔（{http.ProbeMinIntervalSec} 秒）不能大于最大间隔（{http.ProbeMaxIntervalSec} 秒）");
+            }
+
+            if (http.CandidateMinIntervalSec > http.CandidateMaxIntervalSec)
+            {
+                errors.TryAdd(PickErrorKey(changed, "http.candidateMaxIntervalSec", "http.candidateMinIntervalSec"),
+                    $"候选 IP 间最小间隔（{http.CandidateMinIntervalSec} 秒）不能大于最大间隔（{http.CandidateMaxIntervalSec} 秒）");
+            }
+
             var revalidation = settings.Revalidation;
-
             if (revalidation.ProbeMinIntervalSec > revalidation.ProbeMaxIntervalSec)
             {
-                errors[changed.Contains(probeMaxKey) || !changed.Contains(probeMinKey) ? probeMaxKey : probeMinKey] =
-                    $"单次检测最小间隔（{revalidation.ProbeMinIntervalSec} 秒）不能大于最大间隔（{revalidation.ProbeMaxIntervalSec} 秒）";
+                errors.TryAdd(PickErrorKey(changed, "revalidation.probeMaxIntervalSec", "revalidation.probeMinIntervalSec"),
+                    $"单次检测最小间隔（{revalidation.ProbeMinIntervalSec} 秒）不能大于最大间隔（{revalidation.ProbeMaxIntervalSec} 秒）");
             }
 
             if (revalidation.IpMinIntervalSec > revalidation.IpMaxIntervalSec)
             {
-                errors[changed.Contains(ipMaxKey) || !changed.Contains(ipMinKey) ? ipMaxKey : ipMinKey] =
-                    $"IP 间最小间隔（{revalidation.IpMinIntervalSec} 秒）不能大于最大间隔（{revalidation.IpMaxIntervalSec} 秒）";
+                errors.TryAdd(PickErrorKey(changed, "revalidation.ipMaxIntervalSec", "revalidation.ipMinIntervalSec"),
+                    $"IP 间最小间隔（{revalidation.IpMinIntervalSec} 秒）不能大于最大间隔（{revalidation.IpMaxIntervalSec} 秒）");
             }
+        }
+
+        private static string PickErrorKey(HashSet<string> changed, string preferredKey, string fallbackKey)
+        {
+            return changed.Contains(preferredKey) || !changed.Contains(fallbackKey) ? preferredKey : fallbackKey;
         }
 
         private static int HighestRank(AppSettings settings)

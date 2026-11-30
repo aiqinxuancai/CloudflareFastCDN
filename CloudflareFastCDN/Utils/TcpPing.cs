@@ -10,22 +10,22 @@ namespace CloudflareFastCDN.Utils
 {
     public class TcpPing
     {
-        private const int TcpConnectTimeout = 1000;
-        private const int MaxRoutine = 1000;
-
-        private static int TcpPort = 443;
-        private static int PingCount = 4;
+        private readonly int _pingCount;
+        private readonly int _connectTimeoutMs;
+        private readonly int _tcpPort;
 
         private List<IPAddress> ips;
         private List<PingData> csv;
         private SemaphoreSlim semaphore;
 
-        public TcpPing(List<IPAddress> ipList, int pingCount = 4)
+        public TcpPing(List<IPAddress> ipList, int pingCount = 4, int? connectTimeoutMs = null, int? tcpPort = null, int? pingThreads = null)
         {
-            PingCount = pingCount;
+            _pingCount = pingCount;
+            _connectTimeoutMs = connectTimeoutMs ?? AppConfig.PingTimeoutMs;
+            _tcpPort = tcpPort ?? AppConfig.TcpPingPort;
             ips = ipList;
             csv = new List<PingData>();
-            semaphore = new SemaphoreSlim(Math.Max(1, AppConfig.PingThreads));
+            semaphore = new SemaphoreSlim(Math.Max(1, pingThreads ?? AppConfig.PingThreads));
         }
 
 
@@ -36,7 +36,7 @@ namespace CloudflareFastCDN.Utils
                 return csv;
             }
 
-            Console.WriteLine($"开始Tcping，端口{TcpPort})");
+            Console.WriteLine($"开始Tcping，端口{_tcpPort}");
 
             var tasks = ips.Select(ip => Start(ip)).ToArray();
             await Task.WhenAll(tasks);
@@ -61,18 +61,14 @@ namespace CloudflareFastCDN.Utils
         private async Task<(bool, TimeSpan)> Tcping(IPAddress ip)
         {
             var startTime = DateTime.Now;
-            var fullAddress = new IPEndPoint(ip, TcpPort);
+            var fullAddress = new IPEndPoint(ip, _tcpPort);
 
             using (var client = new TcpClient())
+            using (var cts = new CancellationTokenSource(_connectTimeoutMs))
             {
                 try
                 {
-                    var connectTask = client.ConnectAsync(fullAddress.Address, fullAddress.Port);
-                    var success = await Task.WhenAny(connectTask, Task.Delay(TcpConnectTimeout)) == connectTask;
-                    if (!success)
-                    {
-                        return (false, TimeSpan.Zero);
-                    }
+                    await client.ConnectAsync(fullAddress.Address, fullAddress.Port, cts.Token);
                 }
                 catch
                 {
@@ -89,7 +85,7 @@ namespace CloudflareFastCDN.Utils
             int recv = 0;
             TimeSpan totalDelay = TimeSpan.Zero;
 
-            for (int i = 0; i < PingCount; i++)
+            for (int i = 0; i < _pingCount; i++)
             {
                 var (ok, delay) = await Tcping(ip);
                 if (ok)
@@ -120,7 +116,7 @@ namespace CloudflareFastCDN.Utils
             var data = new PingData
             {
                 IP = ip,
-                Sended = PingCount,
+                Sended = _pingCount,
                 Received = recv,
                 Delay = TimeSpan.FromMilliseconds(totalDelay.TotalMilliseconds / recv)
             };
