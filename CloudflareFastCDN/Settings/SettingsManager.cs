@@ -1,6 +1,7 @@
 using CloudflareFastCDN.Services;
 using CloudflareFastCDN.Utils;
 using CloudflareFastCDN.Web;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 
 namespace CloudflareFastCDN.Settings
@@ -12,6 +13,9 @@ namespace CloudflareFastCDN.Settings
     internal static class SettingsManager
     {
         private const string MigrationLogPrefix = "迁移旧版配置：";
+
+        /// <summary>DNS 账号与域名相关错误在更新结果中使用的键。</summary>
+        public const string DnsErrorKey = "dns";
 
         private static readonly object SyncRoot = new();
         private static AppSettings _current = new();
@@ -110,14 +114,17 @@ namespace CloudflareFastCDN.Settings
                 summary.Add(new KeyValuePair<string, string>(definition.Key, display));
             }
 
-            foreach (var provider in DnsProviders.All)
+            for (var index = 0; index < settings.Dns.Accounts.Count; index++)
             {
-                var domains = provider.Settings(settings).Domains;
-                if (domains.Count > 0)
-                {
-                    summary.Add(new KeyValuePair<string, string>($"dns.{provider.GroupId}.domains",
-                        string.Join(", ", domains.Select(domain => $"{domain.Name}({(domain.Rank.HasValue ? $"Top{domain.Rank}" : "未排名")})"))));
-                }
+                var account = settings.Dns.Accounts[index];
+                var provider = DnsProviders.Find(account.Provider);
+                var parts = new List<string> { $"{provider?.DisplayName ?? account.Provider}「{account.Name}」" };
+                parts.AddRange(provider?.CredentialFields.Select(field => $"{field.Key}={SettingValidation.MaskSecret(field.Get(account))}")
+                    ?? Enumerable.Empty<string>());
+                parts.Add(account.Domains.Count == 0
+                    ? "(无域名)"
+                    : string.Join(", ", account.Domains.Select(domain => $"{domain.Name}({FormatRank(domain.Rank)})")));
+                summary.Add(new KeyValuePair<string, string>($"dns.accounts[{index}]", string.Join(" ", parts)));
             }
 
             return summary;
@@ -130,16 +137,52 @@ namespace CloudflareFastCDN.Settings
             {
                 SettingsFile = Path.GetFullPath(SettingsFile),
                 MaxRank = SettingDefinitions.MaxRank,
+                RankLimit = RankLimit(settings),
                 Startup = new List<StartupItem>
                 {
                     new() { Key = "当前监听", Value = $"{AppConfig.WebHost}:{AppConfig.WebPort}" },
                     new() { Key = "日志时区", Value = TimestampedConsole.EffectiveTimeZoneId }
                 },
-                Domains = DnsProviders.All
-                    .SelectMany(provider => provider.Settings(settings).Domains
-                        .Select(domain => new DomainItem { Provider = provider.Id, Name = domain.Name, Rank = domain.Rank }))
-                    .ToList()
+                Providers = DnsProviders.All.Select(provider => new DnsProviderInfo
+                {
+                    Id = provider.Id,
+                    Name = provider.DisplayName,
+                    Description = provider.Description,
+                    Fields = provider.CredentialFields
+                        .Select(field => new DnsCredentialItem { Key = field.Key, Label = field.Label, Description = field.Description })
+                        .ToList()
+                }).ToList()
             };
+
+            foreach (var account in settings.Dns.Accounts)
+            {
+                var provider = DnsProviders.Find(account.Provider);
+                if (provider == null)
+                {
+                    continue;
+                }
+
+                response.Accounts.Add(new DnsAccountItem
+                {
+                    Id = account.Id,
+                    Provider = provider.Id,
+                    Name = account.Name,
+                    Credentials = provider.CredentialFields.Select(field =>
+                    {
+                        var value = field.Get(account);
+                        var isSet = !string.IsNullOrWhiteSpace(value);
+                        return new DnsCredentialItem
+                        {
+                            Key = field.Key,
+                            Label = field.Label,
+                            Description = field.Description,
+                            IsSet = isSet,
+                            Hint = isSet ? SettingValidation.MaskSecret(value) : null
+                        };
+                    }).ToList(),
+                    Domains = account.Domains.Select(domain => new DomainItem { Name = domain.Name, Rank = domain.Rank }).ToList()
+                });
+            }
 
             foreach (var group in SettingDefinitions.Groups)
             {
@@ -147,13 +190,6 @@ namespace CloudflareFastCDN.Settings
                 {
                     Id = group.Id,
                     Name = group.Name,
-                    Kind = group.Kind switch
-                    {
-                        SettingGroupKind.Provider => "provider",
-                        SettingGroupKind.Ranking => "ranking",
-                        _ => "fields"
-                    },
-                    Provider = DnsProviders.All.FirstOrDefault(provider => provider.GroupId == group.Id)?.Id,
                     Description = group.Description
                 };
 
@@ -215,12 +251,12 @@ namespace CloudflareFastCDN.Settings
                     SettingValidation.Apply(definition, next, normalized);
                 }
 
-                if (request.Domains != null)
+                if (request.Accounts != null)
                 {
-                    var error = ApplyDomains(next, request.Domains);
+                    var error = ApplyAccounts(current, next, request.Accounts);
                     if (error != null)
                     {
-                        errors["domains"] = error;
+                        errors[DnsErrorKey] = error;
                     }
                 }
 
@@ -238,9 +274,9 @@ namespace CloudflareFastCDN.Settings
                     .Where(definition => !string.Equals(definition.Get(current), definition.Get(next), StringComparison.Ordinal))
                     .Select(definition => definition.Key)
                     .ToList();
-                if (DomainsFingerprint(current) != DomainsFingerprint(next))
+                if (AccountsFingerprint(current) != AccountsFingerprint(next))
                 {
-                    changedKeys.Add("域名与排名");
+                    changedKeys.Add("DNS 账号与域名");
                 }
 
                 if (changedKeys.Count == 0)
@@ -257,13 +293,15 @@ namespace CloudflareFastCDN.Settings
                     return new SettingsUpdateResponse { Ok = false, Message = $"保存配置文件失败：{ex.Message}", Errors = errors };
                 }
 
-                var dnsChanged = DnsFingerprint(current) != DnsFingerprint(next);
+                var dnsChanged = DnsFingerprint(current, includeNames: false) != DnsFingerprint(next, includeNames: false);
+                // 只修改账号名称不需要重新优选，但要让主循环重建 DNS 更新器，日志和更新记录才会使用新名称
+                var dnsSetupChanged = dnsChanged || DnsFingerprint(current, includeNames: true) != DnsFingerprint(next, includeNames: true);
                 var maxSubnetsShrunk = next.Selection.MaxCachedSubnets < current.Selection.MaxCachedSubnets;
                 Volatile.Write(ref _current, next);
                 Console.WriteLine($"Web管理页面更新了设置：{string.Join(", ", changedKeys)}");
 
                 _version++;
-                if (dnsChanged)
+                if (dnsSetupChanged)
                 {
                     _dnsVersion++;
                 }
@@ -289,11 +327,13 @@ namespace CloudflareFastCDN.Settings
         }
 
         /// <summary>
-        /// 用页面提交的完整域名列表替换所有服务商的域名；返回错误信息，成功时返回 null。
+        /// 用页面提交的完整账号列表替换 DNS 账号；返回错误信息，成功时返回 null。
+        /// 凭证不会返回给页面，因此提交中未包含的凭证沿用同一账号（按 Id 匹配）的已保存值。
         /// </summary>
-        private static string? ApplyDomains(AppSettings settings, IEnumerable<DomainItem?> items)
+        private static string? ApplyAccounts(AppSettings current, AppSettings next, IEnumerable<DnsAccountUpdate?> items)
         {
-            var domainsByProvider = DnsProviders.All.ToDictionary(provider => provider.Id, _ => new List<DomainEntry>());
+            var accounts = new List<DnsAccount>();
+            var submittedIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (var item in items)
             {
                 if (item == null)
@@ -301,36 +341,98 @@ namespace CloudflareFastCDN.Settings
                     continue;
                 }
 
-                var provider = DnsProviders.Find(item.Provider ?? string.Empty);
+                var provider = DnsProviders.Find(item.Provider);
                 if (provider == null)
                 {
                     return $"未知的 DNS 服务商：{item.Provider}";
                 }
 
-                if (!SettingValidation.TryNormalizeDomain(item.Name, out var name))
+                DnsAccount? existing = null;
+                if (!string.IsNullOrWhiteSpace(item.Id))
                 {
-                    return $"{provider.DisplayName} 的域名格式无效：{item.Name}";
+                    if (!submittedIds.Add(item.Id))
+                    {
+                        return $"重复提交了同一个 DNS 账号：{item.Id}";
+                    }
+
+                    // 找不到时（例如已被删除）按新账号处理
+                    existing = current.Dns.Accounts.FirstOrDefault(account => account.Id == item.Id);
+                    if (existing != null && existing.Provider != provider.Id)
+                    {
+                        return $"不能修改 DNS 账号「{existing.Name}」的服务商";
+                    }
                 }
 
-                if (item.Rank is < 1 or > SettingDefinitions.MaxRank)
+                var nameError = SettingValidation.TryNormalizeAccountName(item.Name, out var name);
+                if (nameError != null)
                 {
-                    return $"{name} 的排名超出范围，应为 Top1 ~ Top{SettingDefinitions.MaxRank}";
+                    return $"DNS 账号名称无效：{nameError}";
                 }
 
-                var domains = domainsByProvider[provider.Id];
-                if (domains.Any(domain => domain.Name == name))
+                var account = new DnsAccount
                 {
-                    return $"{provider.DisplayName} 中重复添加了域名 {name}";
+                    Id = existing?.Id ?? string.Empty,
+                    Provider = provider.Id,
+                    Name = name.Length == 0 ? provider.DisplayName : name
+                };
+
+                var credentials = item.Credentials == null
+                    ? new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+                    : new Dictionary<string, string?>(item.Credentials, StringComparer.OrdinalIgnoreCase);
+                foreach (var field in provider.CredentialFields)
+                {
+                    var value = existing == null ? string.Empty : field.Get(existing) ?? string.Empty;
+                    if (credentials.TryGetValue(field.Key, out var submitted) && submitted != null)
+                    {
+                        value = submitted.Trim();
+                        if (value.Contains('\n') || value.Contains('\r'))
+                        {
+                            return $"「{account.Name}」的 {field.Label} 不能包含换行";
+                        }
+                    }
+
+                    field.Set(account, value);
                 }
 
-                domains.Add(new DomainEntry { Name = name, Rank = item.Rank });
+                foreach (var domainItem in item.Domains ?? new List<DomainItem>())
+                {
+                    if (domainItem == null)
+                    {
+                        continue;
+                    }
+
+                    if (!SettingValidation.TryNormalizeDomain(domainItem.Name, out var domain))
+                    {
+                        return $"「{account.Name}」中的域名格式无效：{domainItem.Name}";
+                    }
+
+                    if (domainItem.Rank is < 1 or > SettingDefinitions.MaxRank)
+                    {
+                        return $"{domain} 的名次超出范围，应为 Top1 ~ Top{SettingDefinitions.MaxRank}";
+                    }
+
+                    if (account.Domains.Any(entry => entry.Name == domain))
+                    {
+                        return $"「{account.Name}」中重复添加了域名 {domain}";
+                    }
+
+                    account.Domains.Add(new DomainEntry { Name = domain, Rank = domainItem.Rank });
+                }
+
+                accounts.Add(account);
             }
 
-            foreach (var provider in DnsProviders.All)
+            // 新账号的标识避开当前和已保存的所有标识，删除后再添加的账号不会沿用旧账号的身份
+            var usedIds = current.Dns.Accounts.Select(account => account.Id)
+                .Concat(accounts.Select(account => account.Id))
+                .Where(id => id.Length > 0)
+                .ToHashSet(StringComparer.Ordinal);
+            foreach (var account in accounts.Where(account => account.Id.Length == 0))
             {
-                provider.Settings(settings).Domains = domainsByProvider[provider.Id];
+                account.Id = DnsProviders.NextAccountId(account.Provider, usedIds);
             }
 
+            next.Dns.Accounts = accounts;
             return null;
         }
 
@@ -362,12 +464,18 @@ namespace CloudflareFastCDN.Settings
                     if (legacyFileValues == null)
                     {
                         var settings = JsonSerializer.Deserialize(text, SettingsJsonContext.Default.AppSettings) ?? new AppSettings();
+                        var migratedDns = LegacySettingsMigration.MigrateDnsSections(settings);
                         foreach (var warning in Sanitize(settings))
                         {
                             Console.WriteLine(warning);
                         }
 
                         ReportIgnoredLegacySources(legacySources, path);
+                        if (migratedDns != null)
+                        {
+                            PersistDnsSectionMigration(settings, path, migratedDns);
+                        }
+
                         return settings;
                     }
 
@@ -440,6 +548,31 @@ namespace CloudflareFastCDN.Settings
         }
 
         /// <summary>
+        /// 第 2 版配置文件按服务商固定分节保存 DNS 配置；转换为 DNS 账号后备份原文件并写入新格式，
+        /// 之后账号标识保持稳定。备份失败时只在本次运行中使用转换结果，不覆盖原文件。
+        /// </summary>
+        private static void PersistDnsSectionMigration(AppSettings settings, string path, List<string> migrated)
+        {
+            if (BackupSettingsFile(".v2.bak") is not { } backup)
+            {
+                Console.WriteLine("旧版 DNS 配置已在本次运行中转换为 DNS 账号，但备份原配置文件失败，未改写配置文件");
+                return;
+            }
+
+            try
+            {
+                WriteSettingsFile(settings);
+                Console.WriteLine(migrated.Count > 0
+                    ? $"已将配置文件中按服务商分节的 DNS 配置迁移为 DNS 账号：{string.Join("、", migrated)}；原文件已备份为 {backup}"
+                    : $"已将配置文件 {path} 升级为新格式，原文件已备份为 {backup}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"写入配置文件 {path} 失败，本次运行使用转换后的 DNS 账号，下次启动会重新迁移：{ex.Message}");
+            }
+        }
+
+        /// <summary>
         /// 旧版配置文件的格式为 {"values": {"KEY": "VALUE"}}，没有 version 字段；不是旧版格式时返回 null。
         /// </summary>
         private static Dictionary<string, string>? TryReadLegacyFile(string text)
@@ -507,9 +640,7 @@ namespace CloudflareFastCDN.Settings
             var warnings = new List<string>();
             settings.Version = AppSettings.CurrentVersion;
             settings.Dns ??= new DnsSettings();
-            settings.Dns.Cloudflare ??= new CloudflareSettings();
-            settings.Dns.TencentCloud ??= new TencentCloudSettings();
-            settings.Dns.AlibabaCloud ??= new AlibabaCloudSettings();
+            settings.Dns.Accounts ??= new List<DnsAccount>();
             settings.Selection ??= new SelectionSettings();
             settings.Http ??= new HttpSettings();
             settings.Http.ProbeHeaders ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -529,41 +660,7 @@ namespace CloudflareFastCDN.Settings
                 SettingValidation.Apply(definition, settings, normalized);
             }
 
-            foreach (var provider in DnsProviders.All)
-            {
-                var providerSettings = provider.Settings(settings);
-                var domains = new List<DomainEntry>();
-                foreach (var entry in providerSettings.Domains ?? new List<DomainEntry>())
-                {
-                    if (entry == null)
-                    {
-                        continue;
-                    }
-
-                    if (!SettingValidation.TryNormalizeDomain(entry.Name, out var name))
-                    {
-                        warnings.Add($"配置文件中 {provider.DisplayName} 的域名格式无效，已忽略：{entry.Name}");
-                        continue;
-                    }
-
-                    if (domains.Any(domain => domain.Name == name))
-                    {
-                        warnings.Add($"配置文件中 {provider.DisplayName} 重复配置了域名 {name}，已忽略重复项");
-                        continue;
-                    }
-
-                    var rank = entry.Rank;
-                    if (rank is < 1 or > SettingDefinitions.MaxRank)
-                    {
-                        warnings.Add($"配置文件中 {name} 的排名 {rank} 超出范围（1 ~ {SettingDefinitions.MaxRank}），已视为未排名");
-                        rank = null;
-                    }
-
-                    domains.Add(new DomainEntry { Name = name, Rank = rank });
-                }
-
-                providerSettings.Domains = domains;
-            }
+            SanitizeAccounts(settings.Dns, warnings);
 
             var selection = settings.Selection;
             if (selection.CachedCandidateCount > selection.HttpCandidateCount)
@@ -595,7 +692,7 @@ namespace CloudflareFastCDN.Settings
             var highestRank = HighestRank(settings);
             if (highestRank > selection.HttpCandidateCount)
             {
-                warnings.Add($"更新排名中使用了 Top{highestRank}，但每轮候选 IP 数只有 {selection.HttpCandidateCount}，超出的名次可能分配不到 IP");
+                warnings.Add($"有域名使用了 Top{highestRank}，但每轮候选 IP 数只有 {selection.HttpCandidateCount}，超出的名次可能分配不到 IP");
             }
 
             var http = settings.Http;
@@ -634,7 +731,107 @@ namespace CloudflareFastCDN.Settings
         }
 
         /// <summary>
-        /// 检查相互关联的设置（候选数/缓存数/排名、丢包上限、最少成功次数、最小/最大间隔）。
+        /// 规范化 DNS 账号：忽略未知服务商，补全名称和缺失或重复的标识，只保留该服务商的凭证字段，并校验域名。
+        /// 缺失的标识按服务商顺序编号，同一份文件每次读取得到相同的结果。
+        /// </summary>
+        private static void SanitizeAccounts(DnsSettings dns, List<string> warnings)
+        {
+            // 迁移之外的途径（例如手工在新格式文件中保留了旧分节）也不应写回旧分节
+            foreach (var provider in DnsProviders.All)
+            {
+                if (provider.GetLegacySection(dns) != null)
+                {
+                    warnings.Add($"配置文件中的 dns.{provider.Id} 是旧版格式，已忽略；请改用 dns.accounts");
+                    provider.ClearLegacySection(dns);
+                }
+            }
+
+            var accounts = new List<DnsAccount>();
+            var usedIds = new HashSet<string>(StringComparer.Ordinal);
+            var needsId = new List<DnsAccount>();
+            foreach (var raw in dns.Accounts)
+            {
+                if (raw == null)
+                {
+                    continue;
+                }
+
+                var provider = DnsProviders.Find(raw.Provider);
+                if (provider == null)
+                {
+                    warnings.Add($"配置文件中 DNS 账号「{raw.Name}」的服务商 {raw.Provider} 无效（可选 {string.Join(" / ", DnsProviders.All.Select(item => item.Id))}），已忽略该账号");
+                    continue;
+                }
+
+                if (SettingValidation.TryNormalizeAccountName(raw.Name, out var name) is { } nameError)
+                {
+                    warnings.Add($"配置文件中 DNS 账号「{raw.Name}」的名称无效（{nameError}），已使用服务商名称");
+                    name = string.Empty;
+                }
+
+                var account = new DnsAccount { Provider = provider.Id, Name = name.Length == 0 ? provider.DisplayName : name };
+                var id = (raw.Id ?? string.Empty).Trim();
+                if (SettingValidation.IsValidAccountId(id) && usedIds.Add(id))
+                {
+                    account.Id = id;
+                }
+                else
+                {
+                    if (id.Length > 0)
+                    {
+                        warnings.Add($"配置文件中 DNS 账号「{account.Name}」的 id {id} 无效或重复，已重新分配");
+                    }
+
+                    needsId.Add(account);
+                }
+
+                foreach (var field in provider.CredentialFields)
+                {
+                    field.Set(account, (field.Get(raw) ?? string.Empty).Trim());
+                }
+
+                foreach (var entry in raw.Domains ?? new List<DomainEntry>())
+                {
+                    if (entry == null)
+                    {
+                        continue;
+                    }
+
+                    if (!SettingValidation.TryNormalizeDomain(entry.Name, out var domain))
+                    {
+                        warnings.Add($"配置文件中「{account.Name}」的域名格式无效，已忽略：{entry.Name}");
+                        continue;
+                    }
+
+                    if (account.Domains.Any(existing => existing.Name == domain))
+                    {
+                        warnings.Add($"配置文件中「{account.Name}」重复配置了域名 {domain}，已忽略重复项");
+                        continue;
+                    }
+
+                    var rank = entry.Rank;
+                    if (rank is < 1 or > SettingDefinitions.MaxRank)
+                    {
+                        warnings.Add($"配置文件中 {domain} 的名次 {rank} 超出范围（1 ~ {SettingDefinitions.MaxRank}），已暂停更新该域名");
+                        rank = null;
+                    }
+
+                    account.Domains.Add(new DomainEntry { Name = domain, Rank = rank });
+                }
+
+                accounts.Add(account);
+            }
+
+            foreach (var account in needsId)
+            {
+                account.Id = DnsProviders.NextAccountId(account.Provider, usedIds);
+            }
+
+            dns.Accounts = accounts;
+        }
+
+        /// <summary>
+        /// 检查相互关联的设置（候选数/缓存数/名次、丢包上限、最少成功次数、最小/最大间隔）。
         /// 错误挂在本次修改的设置项上，便于页面定位。
         /// </summary>
         private static void ValidateCrossFieldConstraints(AppSettings settings, IEnumerable<string> changedKeys, Dictionary<string, string> errors)
@@ -645,13 +842,13 @@ namespace CloudflareFastCDN.Settings
             if (selection.CachedCandidateCount > selection.HttpCandidateCount)
             {
                 errors.TryAdd(PickErrorKey(changed, "selection.cachedCandidateCount", "selection.httpCandidateCount"),
-                    $"子网缓存 IP 数（{selection.CachedCandidateCount}）不能大于每轮候选 IP 数（{selection.HttpCandidateCount}）");
+                    $"子网缓存每轮抽取 IP 数（{selection.CachedCandidateCount}）不能大于每轮候选 IP 数（{selection.HttpCandidateCount}）");
             }
 
             if (selection.CachedCandidateCount > selection.MaxCachedSubnets)
             {
                 errors.TryAdd(PickErrorKey(changed, "selection.cachedCandidateCount", "selection.maxCachedSubnets"),
-                    $"子网缓存 IP 数（{selection.CachedCandidateCount}）不能大于子网缓存上限（{selection.MaxCachedSubnets}）");
+                    $"子网缓存每轮抽取 IP 数（{selection.CachedCandidateCount}）不能大于子网缓存上限（{selection.MaxCachedSubnets}）");
             }
 
             var highestRank = HighestRank(settings);
@@ -659,11 +856,11 @@ namespace CloudflareFastCDN.Settings
             {
                 if (changed.Contains("selection.httpCandidateCount"))
                 {
-                    errors.TryAdd("selection.httpCandidateCount", $"更新排名中已使用 Top{highestRank}，每轮候选 IP 数不能小于 {highestRank}");
+                    errors.TryAdd("selection.httpCandidateCount", $"DNS 解析中已有域名使用 Top{highestRank}，每轮候选 IP 数不能小于 {highestRank}");
                 }
                 else
                 {
-                    errors.TryAdd("domains", $"Top{highestRank} 超过了每轮候选 IP 数（{selection.HttpCandidateCount}），请先在优选参数中调大每轮候选 IP 数");
+                    errors.TryAdd(DnsErrorKey, $"Top{highestRank} 超过了每轮候选 IP 数（{selection.HttpCandidateCount}），请先在「设置 → 优选参数」中调大每轮候选 IP 数");
                 }
             }
 
@@ -722,38 +919,60 @@ namespace CloudflareFastCDN.Settings
             return DnsProviders.GetTargets(settings).Select(target => target.Rank).DefaultIfEmpty(0).Max();
         }
 
+        private static int RankLimit(AppSettings settings)
+        {
+            return Math.Min(SettingDefinitions.MaxRank, settings.Selection.HttpCandidateCount);
+        }
+
+        private static string FormatRank(int? rank)
+        {
+            return rank.HasValue ? $"Top{rank}" : "暂停更新";
+        }
+
         /// <summary>
-        /// 需要更新的域名、名次及其服务商凭证；只添加未排名的域名不会触发重新优选。
+        /// 需要更新的域名、名次及其所属账号的凭证（可选包含账号名称）；
+        /// 只添加暂停更新的域名或没有需要更新域名的账号不会触发重新优选。
         /// </summary>
-        private static string DnsFingerprint(AppSettings settings)
+        private static string DnsFingerprint(AppSettings settings, bool includeNames)
         {
             var targets = DnsProviders.GetTargets(settings);
             var parts = new List<string>();
-            foreach (var provider in DnsProviders.All.Where(provider => targets.Any(target => target.ProviderName == provider.Id)))
+            foreach (var account in settings.Dns.Accounts.Where(account => targets.Any(target => target.AccountId == account.Id)))
             {
-                parts.Add(provider.Id);
-                parts.AddRange(provider.CredentialDefinitions.Select(definition => definition.Get(settings)));
+                parts.Add($"{account.Id}/{account.Provider}");
+                if (includeNames)
+                {
+                    parts.Add(account.Name);
+                }
+
+                parts.AddRange(DnsProviders.Find(account.Provider)?.CredentialFields.Select(field => field.Get(account) ?? string.Empty)
+                    ?? Enumerable.Empty<string>());
             }
 
-            parts.AddRange(targets.Select(target => $"{target.ProviderName}/{target.Domain}/{target.Rank}").Order(StringComparer.Ordinal));
+            parts.AddRange(targets.Select(target => $"{target.AccountId}/{target.Domain}/{target.Rank}").Order(StringComparer.Ordinal));
             return string.Join('\u0001', parts);
         }
 
-        private static string DomainsFingerprint(AppSettings settings)
+        private static string AccountsFingerprint(AppSettings settings)
         {
-            return string.Join('\u0001', DnsProviders.All.SelectMany(provider => provider.Settings(settings).Domains
-                .Select(domain => $"{provider.Id}/{domain.Name}/{domain.Rank}")));
+            return JsonSerializer.Serialize(settings.Dns, SettingsJsonContext.Default.DnsSettings);
         }
 
         private static void PublishDomainGroups(AppSettings settings)
         {
+            var accounts = settings.Dns.Accounts.ToDictionary(account => account.Id, StringComparer.Ordinal);
             DashboardState.SetDomainGroups(DnsProviders.GetTargets(settings)
-                .GroupBy(target => (target.Rank, target.ProviderName))
-                .Select(group => new DomainGroupInfo
+                .GroupBy(target => (target.Rank, target.AccountId))
+                .Select(group =>
                 {
-                    Rank = group.Key.Rank,
-                    Provider = group.Key.ProviderName,
-                    Domains = group.Select(target => target.Domain).ToList()
+                    var account = accounts[group.Key.AccountId];
+                    return new DomainGroupInfo
+                    {
+                        Rank = group.Key.Rank,
+                        Provider = account.Name,
+                        ProviderType = DnsProviders.Find(account.Provider)?.DisplayName ?? account.Provider,
+                        Domains = group.Select(target => target.Domain).ToList()
+                    };
                 })
                 .ToList());
         }
@@ -773,7 +992,7 @@ namespace CloudflareFastCDN.Settings
             }
 
             var tempFile = SettingsFile + ".tmp";
-            File.WriteAllBytes(tempFile, JsonSerializer.SerializeToUtf8Bytes(settings, SettingsJsonContext.Default.AppSettings));
+            File.WriteAllBytes(tempFile, SerializeSettingsFile(settings));
             if (!OperatingSystem.IsWindows())
             {
                 // 文件中包含 DNS 凭证和登录密码
@@ -781,6 +1000,24 @@ namespace CloudflareFastCDN.Settings
             }
 
             File.Move(tempFile, SettingsFile, overwrite: true);
+        }
+
+        /// <summary>
+        /// 配置文件供用户手工编辑，中文账号名称等非 ASCII 字符按原样写入，而不是转义为 \uXXXX。
+        /// </summary>
+        private static byte[] SerializeSettingsFile(AppSettings settings)
+        {
+            using var buffer = new MemoryStream();
+            using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions
+            {
+                Indented = true,
+                Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+            }))
+            {
+                JsonSerializer.Serialize(writer, settings, SettingsJsonContext.Default.AppSettings);
+            }
+
+            return buffer.ToArray();
         }
 
         private static string? BackupSettingsFile(string suffix)

@@ -457,6 +457,8 @@ td.actions-cell { width: 1%; padding-top: 4px; padding-bottom: 4px; white-space:
 .settings-nav button.dirty .nav-dot { visibility: visible; }
 .settings-main { display: grid; gap: 20px; min-width: 0; }
 .settings-intro { color: var(--text-secondary); margin: 0 0 12px; }
+.settings-intro a { color: var(--accent); font-weight: 500; text-decoration: none; }
+.settings-intro a:hover { text-decoration: underline; }
 .startup-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .startup-list .kv { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); font-size: 12.5px; color: var(--text-secondary); }
 .startup-list .kv b { font-family: var(--mono); font-weight: 500; color: var(--text-primary); }
@@ -495,47 +497,115 @@ td.actions-cell { width: 1%; padding-top: 4px; padding-bottom: 4px; white-space:
 }
 .settings-actions .status-text { margin-right: auto; display: inline-flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 13px; }
 
-/* ---------- 域名与更新排名 ---------- */
-.provider-domains { display: grid; gap: 12px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--grid); }
-.provider-domains h3 { margin: 0; font-size: 14px; font-weight: 600; }
+/* ---------- DNS 解析 ---------- */
+.tabs a .tab-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: none; }
+.tabs a.dirty .tab-dot { display: inline-block; }
+.btn.danger { background: var(--critical); border-color: transparent; color: #fff; font-weight: 500; }
+.btn.danger:hover:not(:disabled) { background: var(--critical-text); border-color: transparent; }
+.dns-intro { display: grid; gap: 12px; }
+.dns-intro p { margin: 0; color: var(--text-secondary); }
+.rank-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.rank-summary .chip { height: 24px; padding: 0 10px 0 8px; color: var(--text-secondary); }
+.rank-summary .chip b { color: var(--text-primary); font-weight: 600; }
+.rank-summary .note { color: var(--text-muted); font-size: 12.5px; margin-left: 4px; }
+.rank-summary a, .account-alert a { color: var(--accent); text-decoration: none; }
+.rank-summary a:hover, .account-alert a:hover { text-decoration: underline; }
+.form-error {
+  display: flex; align-items: flex-start; gap: 10px; padding: 11px 14px; border-radius: var(--radius-lg);
+  background: var(--critical-soft); border: 1px solid var(--border); color: var(--text-primary);
+}
+.form-error .i { color: var(--critical-text); margin-top: 2px; }
+.account-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 20px; align-items: start; }
+.account-card { display: flex; flex-direction: column; gap: 14px; }
+.account-card.is-new { box-shadow: 0 0 0 1px var(--accent), var(--shadow-sm); border-color: transparent; }
+.account-head { display: flex; align-items: center; gap: 12px; }
+.provider-mark {
+  width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none;
+  background: var(--provider-color, var(--text-muted)); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .02em;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.provider-mark.sm { width: 28px; height: 28px; border-radius: 8px; font-size: 11px; }
+.account-title { flex: 1; min-width: 0; }
+.account-title h3 { margin: 0; display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.35; }
+.account-title h3 .text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: 2px; color: var(--text-muted); font-size: 12.5px; }
+.account-meta .item { white-space: nowrap; }
+.account-meta .item + .item::before { content: "·"; margin-right: 6px; color: var(--text-muted); }
+.account-meta .mono { font-size: 12px; color: var(--text-secondary); }
+.account-meta .missing { color: var(--warning-text); }
+.account-tools { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.account-alert {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 9px 12px;
+  border-radius: var(--radius); background: var(--warning-soft); font-size: 13px;
+}
+.account-alert > .i { color: var(--warning-text); }
+.account-alert .text { flex: 1; min-width: 180px; }
 .domain-list { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); overflow: hidden; }
-.domain-row { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 5px 6px 5px 12px; border-bottom: 1px solid var(--grid); }
+.domain-list-head {
+  display: flex; align-items: center; gap: 10px; padding: 7px 44px 7px 12px;
+  border-bottom: 1px solid var(--grid); color: var(--text-muted); font-size: 12px;
+}
+.domain-list-head span:first-child { flex: 1; }
+.domain-list-head span:last-child { min-width: 132px; }
+.domain-row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 6px 6px 12px; border-bottom: 1px solid var(--grid); }
 .domain-row:last-child { border-bottom: 0; }
 .domain-row:hover { background: var(--wash); }
 .domain-row .name { flex: 1; min-width: 0; font-family: var(--mono); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.domain-row.paused .name { color: var(--text-muted); }
 .domain-row.changed .name::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-left: 8px; vertical-align: middle; }
-.domain-empty { color: var(--text-muted); font-size: 13px; text-align: center; padding: 14px; border: 1px dashed var(--border-strong); border-radius: var(--radius); }
-.rank-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 14px; }
-.rank-slot {
-  position: relative; display: flex; flex-direction: column; gap: 10px; min-height: 128px; padding: 15px 14px 12px;
-  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); overflow: hidden;
+.domain-empty { color: var(--text-muted); font-size: 13px; text-align: center; padding: 18px 14px; }
+.rank-picker { position: relative; display: inline-flex; align-items: center; flex: none; }
+.rank-picker .rank-swatch {
+  position: absolute; left: 10px; width: 10px; height: 10px; border-radius: 3px; pointer-events: none;
+  background: var(--rank-color, transparent); box-shadow: inset 0 0 0 1.5px var(--rank-color, var(--axis));
+}
+.rank-select {
+  font: inherit; font-size: 13px; height: 30px; min-width: 132px; padding: 0 8px 0 28px; cursor: pointer;
+  border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+  transition: border-color .15s, box-shadow .15s;
+}
+.rank-select:hover { border-color: var(--border-strong); }
+.rank-select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.domain-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.domain-add input {
+  flex: 1 1 220px; min-width: 0; height: 34px; padding: 0 10px; font-family: var(--mono); font-size: 13px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary);
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+.domain-add input:hover { border-color: var(--border-strong); }
+.domain-add input:focus { outline: none; border-color: var(--accent); background: var(--surface-1); box-shadow: 0 0 0 3px var(--accent-soft); }
+.domain-add.invalid input { border-color: var(--critical); }
+.domain-add .rank-select { height: 34px; }
+.domain-add-error { margin-top: -6px; color: var(--critical-text); font-size: 12.5px; }
+.dns-empty { display: grid; justify-items: center; gap: 8px; padding: 40px 24px; text-align: center; }
+.dns-empty .empty-icon { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.dns-empty .empty-icon .i { width: 24px; height: 24px; }
+.dns-empty h3 { margin: 6px 0 0; font-size: 16px; font-weight: 600; }
+.dns-empty p { margin: 0; max-width: 540px; color: var(--text-secondary); }
+.provider-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 14px; }
+.provider-choice {
+  display: flex; align-items: center; gap: 10px; flex: 1 1 210px; max-width: 300px; padding: 12px 16px 12px 12px; text-align: left; cursor: pointer;
+  border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary);
   transition: border-color .15s, background-color .15s, box-shadow .15s;
 }
-.rank-slot::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--rank-color, var(--axis)); }
-.rank-slot.unranked { grid-column: 1 / -1; min-height: 0; background: transparent; border-style: dashed; border-color: var(--border-strong); }
-.rank-slot.unranked::before { display: none; }
-.rank-slot.drop-target { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 3px var(--accent-soft); }
-.slot-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.slot-head .count { color: var(--text-muted); font-size: 12.5px; }
-.slot-body { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; flex: 1; }
-.slot-empty { color: var(--text-muted); font-size: 12.5px; }
-select.slot-add {
-  font: inherit; font-size: 13px; width: 100%; height: 30px; padding: 0 8px; cursor: pointer;
-  border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary);
+.provider-choice:hover { border-color: var(--accent); background: var(--surface-1); box-shadow: var(--shadow-sm); }
+.provider-choice b { display: block; font-weight: 600; }
+.provider-choice small { display: block; color: var(--text-muted); font-size: 12px; }
+dialog.wide { width: min(540px, calc(100vw - 32px)); }
+.provider-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.provider-option {
+  position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer;
+  border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface-2); font-size: 13px; font-weight: 500;
+  transition: border-color .15s, background-color .15s, box-shadow .15s;
 }
-select.slot-add:hover:not(:disabled) { border-color: var(--border-strong); }
-select.slot-add:disabled { opacity: .55; cursor: not-allowed; }
-.domain-chip.draggable { cursor: grab; padding-right: 3px; user-select: none; }
-.domain-chip.draggable:not(:has(.chip-x)) { padding-right: 9px; }
-.domain-chip.dragging { opacity: .45; }
-.domain-chip.changed { border-color: var(--accent); }
-.chip-x {
-  display: grid; place-items: center; flex: none; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%;
-  background: transparent; color: var(--text-muted); cursor: pointer;
-}
-.chip-x:hover { background: var(--wash-strong); color: var(--text-primary); }
-.chip-x .i { width: 12px; height: 12px; stroke-width: 2.4; }
-.rank-board-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px; color: var(--text-muted); font-size: 12.5px; }
+.provider-option:hover { border-color: var(--border-strong); }
+.provider-option input { position: absolute; opacity: 0; pointer-events: none; }
+.provider-option.selected { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+.provider-option:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dialog-provider { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.dialog-help { margin: 0; padding: 9px 12px; border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--border); color: var(--text-secondary); font-size: 12.5px; }
+.dialog-error { color: var(--critical-text); font-size: 13px; }
+.dialog-error:empty { display: none; }
 
 /* ---------- 弹出层 ---------- */
 .toast {
@@ -584,7 +654,7 @@ dialog p { margin: 0; color: var(--text-secondary); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 @media (forced-colors: active) {
-  .rank-card::before, .rank-slot::before, .meter > span { background: CanvasText; }
+  .rank-card::before, .rank-picker .rank-swatch, .meter > span { background: CanvasText; }
 }
 </style>
 </head>
@@ -614,6 +684,9 @@ dialog p { margin: 0; color: var(--text-secondary); }
   <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 10v10"/></symbol>
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/></symbol>
   <symbol id="i-swap" viewBox="0 0 24 24"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></symbol>
   <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M2 2l20 20M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2.3-1.6M12 20h.01"/></symbol>
 </svg>
 
@@ -625,7 +698,8 @@ dialog p { margin: 0; color: var(--text-secondary); }
     </a>
     <nav class="tabs" aria-label="页面">
       <a href="#dashboard" id="tabDashboard" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg>概览</a>
-      <a href="#settings" id="tabSettings"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>设置</a>
+      <a href="#dns" id="tabDns"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg>DNS 解析<span class="tab-dot" title="有未保存的修改"></span></a>
+      <a href="#settings" id="tabSettings"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>设置<span class="tab-dot" title="有未保存的修改"></span></a>
     </nav>
     <span class="spacer"></span>
     <span id="phasePill" class="phase-pill" role="status"><span class="dot"></span><span id="phaseText">连接中…</span></span>
@@ -642,7 +716,7 @@ dialog p { margin: 0; color: var(--text-secondary); }
   <div id="setupBanner" class="banner" role="alert" hidden>
     <span class="badge-icon" aria-hidden="true"><svg class="i"><use href="#i-alert"/></svg></span>
     <span class="text"><b>尚未完成 DNS 配置</b>　<span id="setupBannerText"></span></span>
-    <a href="#settings">前往设置 →</a>
+    <a href="#dns">前往 DNS 解析 →</a>
   </div>
 
   <div id="viewDashboard" class="view">
@@ -808,13 +882,34 @@ dialog p { margin: 0; color: var(--text-secondary); }
     </section>
   </div>
 
+  <div id="viewDns" class="view" hidden>
+    <section class="card dns-intro">
+      <div class="section-head">
+        <h2>DNS 解析</h2>
+        <span class="sub" id="dnsSubtitle"></span>
+        <span class="tools">
+          <button type="button" class="btn primary" id="btnAddAccount"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>添加 DNS 账号</button>
+        </span>
+      </div>
+      <p>每个 DNS 账号对应一个服务商的 API 凭证，同一服务商可以添加多个账号。在账号中添加域名，并为每个域名选择使用第几名的优选 IP：<b>Top1</b> 为每轮最快的 IP，Top2 次之，以此类推；选择「暂停更新」的域名会保留在列表中，但不会被修改。</p>
+      <div class="rank-summary" id="dnsRankSummary"></div>
+    </section>
+    <div id="dnsError" class="form-error" role="alert" hidden><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span id="dnsErrorText"></span></div>
+    <div id="dnsAccounts"></div>
+    <div class="settings-actions">
+      <span class="status-text"><span class="dot" id="dnsDirtyDot"></span><span id="dnsDirty">没有未保存的修改</span></span>
+      <button type="button" class="btn" id="btnDnsReset">放弃修改</button>
+      <button type="button" class="btn primary" id="btnDnsSave"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>保存</button>
+    </div>
+  </div>
+
   <div id="viewSettings" class="view" hidden>
     <div class="settings-layout">
       <nav class="settings-nav" id="settingsNav" aria-label="设置分组"></nav>
       <div class="settings-main">
         <section class="card">
           <div class="section-head"><h2>设置</h2><span class="sub" id="settingsFile"></span></div>
-          <p class="settings-intro">所有设置都保存在上方的配置文件中，也可以直接编辑该文件后重启程序。保存后立即生效：周期、超时等参数从下一次检测开始使用；修改已排名的域名、名次或对应服务商的凭证会自动安排一次全量优选；标注「重启后生效」的项目需要重启程序。</p>
+          <p class="settings-intro">这里是优选与运行参数；DNS 账号和域名请在 <a href="#dns">DNS 解析</a> 页面管理。所有设置都保存在上方的配置文件中，也可以直接编辑该文件后重启程序。保存后立即生效：周期、超时等参数从下一次检测开始使用；标注「重启后生效」的项目需要重启程序。</p>
           <div class="startup-list" id="startupInfo"></div>
         </section>
         <form id="settingsForm" class="view" novalidate>
@@ -839,6 +934,29 @@ dialog p { margin: 0; color: var(--text-secondary); }
     <div class="dialog-actions">
       <button type="submit" value="cancel" class="btn">取消</button>
       <button type="submit" value="ok" class="btn primary" id="confirmOk">确定</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="accountDialog" class="wide" aria-labelledby="accountDialogTitle">
+  <form id="accountForm" novalidate>
+    <h3 id="accountDialogTitle">添加 DNS 账号</h3>
+    <div class="field" id="accountProviderField">
+      <span class="name">服务商</span>
+      <div class="provider-options" id="accountProviderOptions" role="radiogroup" aria-label="服务商"></div>
+    </div>
+    <div class="dialog-provider" id="accountProviderStatic" hidden></div>
+    <p class="dialog-help" id="accountProviderHelp"></p>
+    <div class="field">
+      <div class="field-head"><label class="name" for="accountName">名称</label></div>
+      <input type="text" id="accountName" maxlength="32" spellcheck="false" autocomplete="off">
+      <div class="desc">用于在页面和日志中区分同一服务商的多个账号，留空使用默认名称</div>
+    </div>
+    <div id="accountCredentialFields" class="view" style="gap:10px"></div>
+    <div class="dialog-error" id="accountDialogError" role="alert"></div>
+    <div class="dialog-actions">
+      <button type="button" class="btn" id="accountCancel">取消</button>
+      <button type="submit" class="btn primary" id="accountOk">确定</button>
     </div>
   </form>
 </dialog>
@@ -1005,7 +1123,7 @@ dialog p { margin: 0; color: var(--text-secondary); }
     const firstStatus = !state.status;
     state.status = status;
     if (firstStatus && status.phase === 'not-configured' && !location.hash) {
-      location.hash = '#settings';
+      location.hash = '#dns';
     }
     renderStatus();
     if (status.historyVersion !== state.historyVersion) {
@@ -1092,12 +1210,13 @@ dialog p { margin: 0; color: var(--text-secondary); }
     toastTimer = setTimeout(() => toast.classList.remove('show'), 4500);
   }
 
-  function confirmAction(title, text, okText) {
+  function confirmAction(title, text, okText, danger) {
     const dialog = $('confirmDialog');
     if (typeof dialog.showModal !== 'function') return Promise.resolve(window.confirm(`${title}\n${text}`));
     $('confirmTitle').textContent = title;
     $('confirmText').textContent = text;
     $('confirmOk').textContent = okText || '确定';
+    $('confirmOk').className = `btn ${danger ? 'danger' : 'primary'}`;
     dialog.returnValue = '';
     dialog.showModal();
     $('confirmOk').focus();
@@ -1208,7 +1327,7 @@ dialog p { margin: 0; color: var(--text-secondary); }
     const chips = el('div', { class: 'chips' });
     for (const group of status.domainGroups.filter((item) => item.rank === rank)) {
       for (const domain of group.domains) {
-        chips.append(el('span', { class: 'domain-chip', title: `${group.provider}: ${domain}` },
+        chips.append(el('span', { class: 'domain-chip', title: `${group.providerType} · ${group.provider}：${domain}` },
           el('em', { text: group.provider }), el('span', { text: domain })));
       }
     }
@@ -1300,7 +1419,7 @@ dialog p { margin: 0; color: var(--text-secondary); }
     const select = $('quickRank');
     if (ranks.length === 0) {
       if (ranksChanged || select.options.length === 0) {
-        select.replaceChildren(el('option', { value: '', text: '未配置排名' }));
+        select.replaceChildren(el('option', { value: '', text: '未配置域名' }));
       }
       select.disabled = true;
     } else {
@@ -1429,7 +1548,7 @@ dialog p { margin: 0; color: var(--text-secondary); }
     body.replaceChildren(...data.results.map((item, index) => {
       const actionCell = el('div', { class: 'row-actions' });
       if (ranks.length === 0) {
-        actionCell.append(el('span', { class: 'muted', text: '未配置排名' }));
+        actionCell.append(el('span', { class: 'muted', text: '未配置域名' }));
       } else if (ranks.length === 1) {
         const rank = ranks[0];
         const btn = el('button', {
@@ -1533,30 +1652,31 @@ dialog p { margin: 0; color: var(--text-secondary); }
   }
 
   // ---------- 设置 ----------
-  const DRAG_TYPE = 'application/x-cfcdn-domain';
-  const CANDIDATE_COUNT_KEY = 'selection.httpCandidateCount';
-  const DOMAIN_RE = /^(\*\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
   const settingsState = {
     data: null,
     fields: new Map(),
-    navButtons: [],
-    domains: [],
-    originalDomains: [],
-    providers: new Map(),
-    providerGroups: new Map(),
-    rankingGroup: -1,
-    slotCount: 0
+    navButtons: []
   };
   const isSensitive = (item) => item.type === 'secret' || item.type === 'headers';
-  const domainKey = (domain) => `${domain.provider}\n${domain.name}`;
-  const normalizeDomain = (value) => value.trim().replace(/\.+$/, '').toLowerCase();
-  const findDomain = (key) => settingsState.domains.find((domain) => domainKey(domain) === key);
 
-  async function loadSettings() {
+  /**
+   * 读取设置。scope 为刚刚保存过的页面（settings / dns），该页面总是按服务器数据重新渲染；
+   * 其余页面只在没有未保存的修改时刷新，避免覆盖正在编辑的内容。
+   */
+  async function loadSettings(scope) {
     const response = await api('/api/settings');
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    settingsState.data = await response.json();
-    renderSettings();
+    const data = await response.json();
+    settingsState.data = data;
+    if (scope === 'settings' || settingsDirtyCount() === 0) renderSettings();
+    if (scope === 'dns' || dnsChangeCount() === 0) {
+      renderDns();
+    } else {
+      // 保留正在编辑的账号，只同步可选名次等服务器状态
+      dnsState.rankLimit = data.rankLimit;
+      dnsState.maxRank = data.maxRank;
+      renderDnsAccounts();
+    }
   }
 
   function renderSettings() {
@@ -1567,13 +1687,6 @@ dialog p { margin: 0; color: var(--text-secondary); }
       el('div', { class: 'startup-caption', text: '当前运行（监听端口和地址修改后需重启才会生效）' }),
       ...data.startup.map((item) => el('span', { class: 'kv' }, item.key, el('b', { text: item.value }))));
 
-    settingsState.domains = data.domains.map((domain) => ({ provider: domain.provider, name: domain.name, rank: domain.rank ?? null }));
-    settingsState.originalDomains = settingsState.domains.map((domain) => Object.assign({}, domain));
-    settingsState.providers = new Map(data.groups.filter((group) => group.kind === 'provider').map((group) => [group.provider, group.name]));
-    settingsState.providerGroups = new Map();
-    settingsState.rankingGroup = -1;
-    settingsState.slotCount = 0;
-
     const container = $('settingsGroups');
     const nav = $('settingsNav');
     container.replaceChildren();
@@ -1583,25 +1696,12 @@ dialog p { margin: 0; color: var(--text-secondary); }
 
     data.groups.forEach((group, groupIndex) => {
       const sectionId = `settings-group-${groupIndex}`;
-      const count = el('span', { class: 'count', id: `${sectionId}-count` });
       const section = el('section', { class: 'card settings-group', id: sectionId },
-        el('div', { class: 'section-head' }, el('h2', { text: group.name }), count));
+        el('div', { class: 'section-head' }, el('h2', { text: group.name }), el('span', { class: 'count', text: `${group.items.length} 项` })));
       if (group.description) section.append(el('p', { class: 'settings-intro', text: group.description }));
-      if (group.items.length) {
-        const fields = el('div', { class: 'fields' });
-        for (const item of group.items) fields.append(createField(item, groupIndex));
-        section.append(fields);
-      }
-
-      if (group.kind === 'provider') {
-        settingsState.providerGroups.set(group.provider, groupIndex);
-        section.append(createProviderDomains(group));
-      } else if (group.kind === 'ranking') {
-        settingsState.rankingGroup = groupIndex;
-        section.append(el('div', { id: 'rankingBoard' }));
-      } else {
-        count.textContent = `${group.items.length} 项`;
-      }
+      const fields = el('div', { class: 'fields' });
+      for (const item of group.items) fields.append(createField(item, groupIndex));
+      section.append(fields);
       container.append(section);
 
       // 用按钮滚动而不是锚点，避免改动 hash 触发页面切换
@@ -1613,7 +1713,6 @@ dialog p { margin: 0; color: var(--text-secondary); }
       nav.append(button);
       settingsState.navButtons.push(button);
     });
-    renderDomains();
     setActiveNav(0);
     observeSettingsGroups();
     updateDirty();
@@ -1705,8 +1804,6 @@ dialog p { margin: 0; color: var(--text-secondary); }
 
     control.addEventListener('input', () => { setFieldError(entry, ''); updateDirty(); });
     control.addEventListener('change', updateDirty);
-    // 可用名次受每轮候选 IP 数限制，修改时同步刷新排名面板
-    if (item.key === CANDIDATE_COUNT_KEY) control.addEventListener('input', renderRanking);
 
     const description = [item.description];
     if (!sensitive && item.defaultValue) description.push(`默认 ${item.defaultValue}`);
@@ -1724,282 +1821,6 @@ dialog p { margin: 0; color: var(--text-secondary); }
     entry.field.classList.toggle('invalid', !!message);
   }
 
-  // ---------- 域名 ----------
-  function createProviderDomains(group) {
-    const provider = group.provider;
-    const inputId = `domain-add-${provider}`;
-    const input = el('input', { type: 'text', id: inputId, spellcheck: 'false', autocomplete: 'off', placeholder: '例如 cdn.example.com，可一次粘贴多个' });
-    const addButton = el('button', { type: 'button', class: 'btn' }, icon('plus'), '添加');
-    const error = el('div', { class: 'error', role: 'alert' });
-    const field = el('div', { class: 'field' },
-      el('div', { class: 'field-head' }, el('label', { class: 'name', for: inputId, text: '添加域名' })),
-      el('div', { class: 'control-row' }, input, addButton),
-      el('div', { class: 'desc', text: '新添加的域名不会被更新，请在「更新排名」中把它放到需要的名次。' }),
-      error);
-
-    const submit = () => {
-      const result = addDomains(provider, input.value);
-      error.textContent = result.message;
-      field.classList.toggle('invalid', !!result.message && !result.added);
-      if (result.added) input.value = '';
-      input.focus();
-    };
-    addButton.addEventListener('click', submit);
-    // 输入框位于设置表单内，回车时添加域名而不是保存设置
-    input.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        submit();
-      }
-    });
-    input.addEventListener('input', () => {
-      error.textContent = '';
-      field.classList.remove('invalid');
-    });
-
-    return el('div', { class: 'provider-domains' },
-      el('h3', { text: '域名' }),
-      el('div', { id: `domain-list-${provider}` }),
-      field);
-  }
-
-  function addDomains(provider, text) {
-    const names = text.split(/[\s,;，]+/).map(normalizeDomain).filter(Boolean);
-    if (!names.length) return { added: 0, message: '请输入域名' };
-    const invalid = names.filter((name) => name.length > 253 || !DOMAIN_RE.test(name));
-    if (invalid.length) return { added: 0, message: `域名格式无效：${invalid.join('、')}` };
-
-    const existing = new Set(settingsState.domains.filter((domain) => domain.provider === provider).map((domain) => domain.name));
-    const duplicates = [];
-    let added = 0;
-    for (const name of names) {
-      if (existing.has(name)) {
-        duplicates.push(name);
-        continue;
-      }
-      existing.add(name);
-      settingsState.domains.push({ provider, name, rank: null });
-      added++;
-    }
-    if (added) {
-      renderDomains();
-      updateDirty();
-    }
-    return { added, message: duplicates.length ? `已存在，已跳过：${duplicates.join('、')}` : '' };
-  }
-
-  function removeDomain(domain) {
-    settingsState.domains = settingsState.domains.filter((item) => item !== domain);
-    renderDomains();
-    updateDirty();
-    const input = $(`domain-add-${domain.provider}`);
-    if (input) input.focus();
-  }
-
-  function setRank(domain, rank) {
-    domain.rank = rank;
-    renderDomains();
-    updateDirty();
-  }
-
-  function isDomainChanged(domain) {
-    const original = settingsState.originalDomains.find((item) => domainKey(item) === domainKey(domain));
-    return !original || original.rank !== domain.rank;
-  }
-
-  /** 按服务商顺序排列，同一服务商内保持添加顺序 */
-  function sortDomains(domains) {
-    const order = [...settingsState.providers.keys()];
-    return domains.slice().sort((a, b) => order.indexOf(a.provider) - order.indexOf(b.provider));
-  }
-
-  function renderDomains() {
-    for (const provider of settingsState.providers.keys()) renderProviderDomains(provider);
-    renderRanking();
-  }
-
-  function renderProviderDomains(provider) {
-    const list = $(`domain-list-${provider}`);
-    if (!list) return;
-    const domains = settingsState.domains.filter((domain) => domain.provider === provider);
-    const ranked = domains.filter((domain) => domain.rank != null).length;
-    const count = $(`settings-group-${settingsState.providerGroups.get(provider)}-count`);
-    if (count) count.textContent = domains.length ? `${domains.length} 个域名 · ${ranked} 个已排名` : '未添加域名';
-
-    if (!domains.length) {
-      list.replaceChildren(el('div', { class: 'domain-empty', text: '尚未添加域名' }));
-      return;
-    }
-    list.replaceChildren(el('div', { class: 'domain-list' }, ...domains.map((domain) => {
-      const remove = el('button', { type: 'button', class: 'btn ghost icon sm', title: '删除域名', 'aria-label': `删除 ${domain.name}` }, icon('trash'));
-      remove.addEventListener('click', () => removeDomain(domain));
-      return el('div', { class: `domain-row${isDomainChanged(domain) ? ' changed' : ''}` },
-        el('span', { class: 'name', text: domain.name, title: domain.name }),
-        domain.rank != null ? rankKey(domain.rank) : el('span', { class: 'chip plain', text: '未排名' }),
-        remove);
-    })));
-  }
-
-  /** 可用的最高名次：同时受调色板对应的最大名次和（可能尚未保存的）每轮候选 IP 数限制 */
-  function rankLimit() {
-    const maxRank = settingsState.data.maxRank;
-    const entry = settingsState.fields.get(CANDIDATE_COUNT_KEY);
-    const count = entry ? parseInt(entry.read() || entry.item.defaultValue, 10) : NaN;
-    return Number.isFinite(count) && count > 0 ? Math.min(maxRank, count) : maxRank;
-  }
-
-  function renderRanking() {
-    const board = $('rankingBoard');
-    if (!board) return;
-    const limit = rankLimit();
-    const domains = settingsState.domains;
-    const highest = domains.reduce((max, domain) => Math.max(max, domain.rank || 0), 0);
-    // 已使用的名次总是显示，即使超出了上限
-    const slotCount = Math.max(highest, Math.min(limit, Math.max(3, settingsState.slotCount)));
-    settingsState.slotCount = slotCount;
-
-    const count = $(`settings-group-${settingsState.rankingGroup}-count`);
-    if (count) count.textContent = `${domains.filter((domain) => domain.rank != null).length} 个域名已排名`;
-
-    if (!domains.length) {
-      board.replaceChildren(el('div', { class: 'domain-empty', text: '请先在上方的 DNS 服务商中添加域名' }));
-      return;
-    }
-
-    const slots = [];
-    for (let rank = 1; rank <= slotCount; rank++) slots.push(rankSlot(rank, limit));
-    const addSlot = el('button', { type: 'button', class: 'btn sm' }, icon('plus'), '增加名次');
-    addSlot.disabled = slotCount >= limit;
-    addSlot.addEventListener('click', () => {
-      settingsState.slotCount = slotCount + 1;
-      renderRanking();
-    });
-    board.replaceChildren(
-      el('div', { class: 'rank-board' }, ...slots, rankSlot(null)),
-      el('div', { class: 'rank-board-tools' }, addSlot,
-        el('span', { text: `拖动域名即可调整名次，也可以使用每个名次下方的列表；同一域名只能放在一个名次。最多 Top${limit}${limit < settingsState.data.maxRank ? '（受「优选参数」中的每轮候选 IP 数限制）' : ''}。` })));
-  }
-
-  function rankSlot(rank, limit) {
-    const ranked = rank != null;
-    const overLimit = ranked && rank > limit;
-    const domains = sortDomains(settingsState.domains.filter((domain) => domain.rank === rank));
-    const slot = el('div', {
-      class: `rank-slot${ranked ? '' : ' unranked'}`,
-      style: ranked ? `--rank-color:${rankColor(rank)}` : null,
-      role: 'group',
-      'aria-label': ranked ? `Top${rank}` : '未排名'
-    });
-    slot.append(el('div', { class: 'slot-head' },
-      ranked ? rankKey(rank) : el('span', { class: 'rank-key', text: '未排名' }),
-      overLimit
-        ? el('span', { class: 'chip warn', title: `每轮候选 IP 数小于 ${rank}，该名次分配不到 IP，保存时会被拒绝` }, icon('alert'), '超出候选数')
-        : el('span', { class: 'count', text: ranked ? `${domains.length} 个域名` : '不会被更新' })));
-    slot.append(el('div', { class: 'slot-body' }, ...(domains.length
-      ? domains.map(rankChip)
-      : [el('span', { class: 'slot-empty', text: ranked ? '拖入域名，或从下方列表选择' : '所有域名都已排名' })])));
-    if (ranked) slot.append(slotSelect(rank));
-    bindDropZone(slot, rank);
-    return slot;
-  }
-
-  function rankChip(domain) {
-    const chip = el('span', {
-      class: `domain-chip draggable${isDomainChanged(domain) ? ' changed' : ''}`,
-      draggable: 'true',
-      title: `${settingsState.providers.get(domain.provider) || domain.provider}：${domain.name}`
-    }, el('em', { text: domain.provider }), el('span', { text: domain.name }));
-    if (domain.rank != null) {
-      const remove = el('button', { type: 'button', class: 'chip-x', title: '移出排名', 'aria-label': `将 ${domain.name} 移出排名` }, icon('x'));
-      remove.addEventListener('click', () => setRank(domain, null));
-      chip.append(remove);
-    }
-    chip.addEventListener('dragstart', (event) => {
-      event.dataTransfer.setData(DRAG_TYPE, domainKey(domain));
-      event.dataTransfer.setData('text/plain', domain.name);
-      event.dataTransfer.effectAllowed = 'move';
-      chip.classList.add('dragging');
-    });
-    chip.addEventListener('dragend', () => chip.classList.remove('dragging'));
-    return chip;
-  }
-
-  function slotSelect(rank) {
-    const select = el('select', { class: 'slot-add', 'aria-label': `添加域名到 Top${rank}` },
-      el('option', { value: '', text: `添加域名到 Top${rank}…` }));
-    for (const [provider, providerName] of settingsState.providers) {
-      const candidates = settingsState.domains.filter((domain) => domain.provider === provider && domain.rank !== rank);
-      if (!candidates.length) continue;
-      select.append(el('optgroup', { label: providerName }, ...candidates.map((domain) => el('option', {
-        value: domainKey(domain),
-        text: domain.rank != null ? `${domain.name}（当前 Top${domain.rank}）` : domain.name
-      }))));
-    }
-    select.disabled = select.options.length <= 1;
-    select.addEventListener('change', () => {
-      const domain = findDomain(select.value);
-      if (domain) setRank(domain, rank);
-    });
-    return select;
-  }
-
-  function bindDropZone(slot, rank) {
-    // 子元素之间移动也会触发 dragleave，用计数判断是否真正离开
-    let depth = 0;
-    const accepts = (event) => event.dataTransfer && [...event.dataTransfer.types].includes(DRAG_TYPE);
-    slot.addEventListener('dragenter', (event) => {
-      if (!accepts(event)) return;
-      event.preventDefault();
-      depth++;
-      slot.classList.add('drop-target');
-    });
-    slot.addEventListener('dragover', (event) => {
-      if (!accepts(event)) return;
-      event.preventDefault();
-      event.dataTransfer.dropEffect = 'move';
-    });
-    slot.addEventListener('dragleave', () => {
-      depth = Math.max(0, depth - 1);
-      if (depth === 0) slot.classList.remove('drop-target');
-    });
-    slot.addEventListener('drop', (event) => {
-      if (!accepts(event)) return;
-      event.preventDefault();
-      depth = 0;
-      slot.classList.remove('drop-target');
-      const domain = findDomain(event.dataTransfer.getData(DRAG_TYPE));
-      if (domain && domain.rank !== rank) setRank(domain, rank);
-    });
-  }
-
-  /** 与上次加载相比的域名变化：新增、删除、名次变化各算一项 */
-  function domainChanges() {
-    const original = new Map(settingsState.originalDomains.map((domain) => [domainKey(domain), domain]));
-    const current = new Map(settingsState.domains.map((domain) => [domainKey(domain), domain]));
-    const providers = new Set();
-    let ranking = false;
-    let count = 0;
-    for (const [key, domain] of current) {
-      const before = original.get(key);
-      if (!before) {
-        count++;
-        providers.add(domain.provider);
-        if (domain.rank != null) ranking = true;
-      } else if (before.rank !== domain.rank) {
-        count++;
-        ranking = true;
-      }
-    }
-    for (const [key, domain] of original) {
-      if (current.has(key)) continue;
-      count++;
-      providers.add(domain.provider);
-      if (domain.rank != null) ranking = true;
-    }
-    return { count, providers, ranking };
-  }
-
-  // ---------- 保存 ----------
   function entryChange(entry) {
     const item = entry.item;
     if (isSensitive(item)) {
@@ -2020,6 +1841,14 @@ dialog p { margin: 0; color: var(--text-secondary); }
     return values;
   }
 
+  function settingsDirtyCount() {
+    let count = 0;
+    for (const entry of settingsState.fields.values()) {
+      if (entryChange(entry) !== undefined) count++;
+    }
+    return count;
+  }
+
   function updateDirty() {
     let count = 0;
     const dirtyGroups = new Set();
@@ -2031,16 +1860,13 @@ dialog p { margin: 0; color: var(--text-secondary); }
         dirtyGroups.add(entry.groupIndex);
       }
     }
-    const domains = domainChanges();
-    count += domains.count;
-    for (const provider of domains.providers) dirtyGroups.add(settingsState.providerGroups.get(provider));
-    if (domains.ranking) dirtyGroups.add(settingsState.rankingGroup);
 
     settingsState.navButtons.forEach((button, index) => button.classList.toggle('dirty', dirtyGroups.has(index)));
     $('settingsDirty').textContent = count ? `${count} 项未保存的修改` : '没有未保存的修改';
     $('settingsDirtyDot').className = count ? 'dot warn' : 'dot idle';
     $('btnSettingsSave').disabled = count === 0;
     $('btnSettingsReset').disabled = count === 0;
+    $('tabSettings').classList.toggle('dirty', count > 0);
     return count;
   }
 
@@ -2050,20 +1876,15 @@ dialog p { margin: 0; color: var(--text-secondary); }
     event.preventDefault();
     const values = collectChanges();
     const keys = Object.keys(values);
-    const domainsChanged = domainChanges().count > 0;
-    if (keys.length === 0 && !domainsChanged) return;
+    if (keys.length === 0) return;
     const needsRestart = keys.some((key) => settingsState.fields.get(key).item.restartRequired);
-    const body = { values };
-    if (domainsChanged) {
-      body.domains = settingsState.domains.map((domain) => ({ provider: domain.provider, name: domain.name, rank: domain.rank }));
-    }
 
     $('btnSettingsSave').disabled = true;
     try {
       const response = await api('/api/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CFCDN-Action': '1' },
-        body: JSON.stringify(body)
+        body: JSON.stringify({ values })
       });
       const result = await response.json().catch(() => ({ ok: false, message: `HTTP ${response.status}`, errors: {} }));
       for (const entry of settingsState.fields.values()) setFieldError(entry, '');
@@ -2077,20 +1898,18 @@ dialog p { margin: 0; color: var(--text-secondary); }
           setFieldError(entry, message);
           first = first || entry.field;
         }
-        if (!first && errors.domains && settingsState.rankingGroup >= 0) first = $(`settings-group-${settingsState.rankingGroup}`);
         if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        showToast(false, errors.domains ? `${result.message}：${errors.domains}` : result.message);
+        showToast(false, errors.dns ? `${result.message}：${errors.dns}` : result.message);
         updateDirty();
         return;
       }
 
       let message = result.message;
-      if (result.selectionQueued) message += '；需要更新的域名已变更，已安排一次全量优选';
       if (needsRestart) message += '；部分设置需重启后生效';
       showToast(true, message);
-      await loadSettings();
+      await loadSettings('settings');
       refreshStatus().catch(() => {});
-      // 「子网缓存 IP 数」决定下轮抽样哪些子网，不会改变缓存版本，需要单独刷新
+      // 「子网缓存每轮抽取 IP 数」决定下轮抽样哪些子网，不会改变缓存版本，需要单独刷新
       refreshSubnets().catch(() => {});
     } catch (error) {
       showToast(false, `保存失败：${error.message}`);
@@ -2098,29 +1917,536 @@ dialog p { margin: 0; color: var(--text-secondary); }
     }
   });
 
+  // ---------- DNS 解析 ----------
+  const DOMAIN_RE = /^(\*\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+  // 服务商的识别色只用于区分账号卡片
+  const PROVIDER_MARKS = {
+    cloudflare: { text: 'CF', color: '#f38020' },
+    tencentCloud: { text: '腾讯', color: '#0052d9' },
+    alibabaCloud: { text: '阿里', color: '#ff6a00' }
+  };
+  const dnsState = {
+    loaded: false,
+    providers: new Map(),
+    rankLimit: 8,
+    maxRank: 8,
+    // 页面上正在编辑的账号；original 为上次从服务器加载的状态，按账号 id 索引
+    accounts: [],
+    original: new Map(),
+    nextKey: 1,
+    error: '',
+    saving: false
+  };
+  const normalizeDomain = (value) => value.trim().replace(/\.+$/, '').toLowerCase();
+
+  function providerInfo(id) {
+    return dnsState.providers.get(id) || { id, name: id, description: '', fields: [] };
+  }
+
+  function providerMark(id, small) {
+    const mark = PROVIDER_MARKS[id] || { text: providerInfo(id).name.slice(0, 2), color: 'var(--text-muted)' };
+    return el('span', { class: `provider-mark${small ? ' sm' : ''}`, style: `--provider-color:${mark.color}`, 'aria-hidden': 'true', text: mark.text });
+  }
+
+  function newAccountState(fields) {
+    return Object.assign({ key: `account-${dnsState.nextKey++}`, id: null, credentials: [], edits: {}, domains: [], draft: '', draftRank: 1, addError: '' }, fields);
+  }
+
+  function renderDns() {
+    const data = settingsState.data;
+    if (!data) return;
+    dnsState.loaded = true;
+    dnsState.providers = new Map(data.providers.map((provider) => [provider.id, provider]));
+    dnsState.rankLimit = data.rankLimit;
+    dnsState.maxRank = data.maxRank;
+    dnsState.accounts = data.accounts.map((account) => newAccountState({
+      id: account.id,
+      provider: account.provider,
+      name: account.name,
+      credentials: account.credentials,
+      domains: account.domains.map((domain) => ({ name: domain.name, rank: domain.rank ?? null }))
+    }));
+    dnsState.original = new Map(dnsState.accounts.map((account) => [account.id, {
+      name: account.name,
+      domains: account.domains.map((domain) => ({ name: domain.name, rank: domain.rank }))
+    }]));
+    dnsState.error = '';
+    renderDnsAccounts();
+  }
+
+  /** 凭证状态：staged 表示在页面中填写了新值、尚未保存 */
+  function credentialStatus(account, key) {
+    if (account.edits[key]) return { set: true, staged: true };
+    const saved = account.credentials.find((item) => item.key === key);
+    return { set: !!(saved && saved.isSet), staged: false, hint: saved ? saved.hint : null };
+  }
+
+  function dnsChanged(focusKey, scroll) {
+    dnsState.error = '';
+    renderDnsAccounts(focusKey, scroll);
+  }
+
+  /** 每次修改后整体重绘账号列表；保留焦点，避免键盘操作被打断 */
+  function renderDnsAccounts(focusKey, scroll) {
+    const container = $('dnsAccounts');
+    const active = document.activeElement;
+    const key = focusKey || (active && container.contains(active) ? active.dataset.focus : null);
+    container.replaceChildren(dnsState.accounts.length
+      ? el('div', { class: 'account-grid' }, ...dnsState.accounts.map(accountCard))
+      : dnsEmptyState());
+    renderDnsSummary();
+    $('dnsError').hidden = !dnsState.error;
+    $('dnsErrorText').textContent = dnsState.error;
+    if (key) {
+      const target = [...container.querySelectorAll('[data-focus]')].find((node) => node.dataset.focus === key);
+      if (target) {
+        target.focus({ preventScroll: !scroll });
+        if (scroll) target.closest('.account-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+    updateDnsDirty();
+  }
+
+  function dnsEmptyState() {
+    const choices = el('div', { class: 'provider-choices' });
+    for (const provider of dnsState.providers.values()) {
+      const button = el('button', { type: 'button', class: 'provider-choice' }, providerMark(provider.id),
+        el('span', null, el('b', { text: provider.name }), el('small', { text: `需要 ${provider.fields.map((field) => field.label).join(' + ')}` })));
+      button.addEventListener('click', () => openAccountDialog(null, provider.id));
+      choices.append(button);
+    }
+    return el('section', { class: 'card dns-empty' },
+      el('span', { class: 'empty-icon', 'aria-hidden': 'true' }, icon('globe')),
+      el('h3', { text: '还没有 DNS 账号' }),
+      el('p', { text: '先选择域名所在的 DNS 服务商并填写 API 凭证，然后在账号中添加需要自动更新的域名。' }),
+      choices);
+  }
+
+  function renderDnsSummary() {
+    const counts = new Map();
+    let total = 0;
+    let paused = 0;
+    for (const account of dnsState.accounts) {
+      for (const domain of account.domains) {
+        total++;
+        if (domain.rank == null) paused++;
+        else counts.set(domain.rank, (counts.get(domain.rank) || 0) + 1);
+      }
+    }
+    $('dnsSubtitle').textContent = dnsState.accounts.length ? `${dnsState.accounts.length} 个账号 · ${total} 个域名` : '';
+
+    const items = [...counts.keys()].sort((a, b) => a - b).map((rank) =>
+      el('span', { class: 'chip plain' }, rankKey(rank), el('span', { text: `${counts.get(rank)} 个域名` })));
+    if (paused) items.push(el('span', { class: 'chip plain' }, el('b', { text: '暂停更新' }), el('span', { text: `${paused} 个域名` })));
+    const note = el('span', { class: 'note' }, `可选 Top1 ~ Top${dnsState.rankLimit}`);
+    if (dnsState.rankLimit < dnsState.maxRank) {
+      note.append('，受「', el('a', { href: '#settings', text: '设置 → 优选参数' }), '」中的每轮候选 IP 数限制');
+    }
+    $('dnsRankSummary').replaceChildren(...items, note);
+    $('dnsRankSummary').hidden = !dnsState.accounts.length;
+  }
+
+  function accountCard(account) {
+    const provider = providerInfo(account.provider);
+    const original = account.id ? dnsState.original.get(account.id) : null;
+    const missing = provider.fields.filter((field) => !credentialStatus(account, field.key).set);
+
+    const title = el('h3', null, el('span', { class: 'text', text: account.name, title: account.name }));
+    if (!original) title.append(el('span', { class: 'chip accent', text: '新添加' }));
+    else if (account.name !== original.name || Object.keys(account.edits).length) title.append(el('span', { class: 'chip accent', text: '已修改' }));
+
+    // 名称就是服务商名称时不再重复显示；每一项整体换行，分隔符由样式添加
+    const meta = el('div', { class: 'account-meta' }, account.name === provider.name ? null : el('span', { class: 'item', text: provider.name }));
+    for (const field of provider.fields) {
+      const status = credentialStatus(account, field.key);
+      if (status.staged) meta.append(el('span', { class: 'item' }, `${field.label} `, el('span', { class: 'mono', text: '待保存' })));
+      else if (status.set) meta.append(el('span', { class: 'item' }, `${field.label} `, el('span', { class: 'mono', text: status.hint })));
+      else meta.append(el('span', { class: 'item missing', text: `${field.label} 未填写` }));
+    }
+
+    const editButton = el('button', { type: 'button', class: 'btn sm', 'data-focus': `${account.key}:edit` }, icon('edit'), '编辑');
+    editButton.addEventListener('click', () => openAccountDialog(account));
+    const deleteButton = el('button', { type: 'button', class: 'btn sm ghost icon', title: '删除账号', 'aria-label': `删除 DNS 账号 ${account.name}` }, icon('trash'));
+    deleteButton.addEventListener('click', () => deleteAccount(account));
+
+    const card = el('section', { class: `card account-card${original ? '' : ' is-new'}`, 'aria-label': `${provider.name}：${account.name}` },
+      el('div', { class: 'account-head' },
+        providerMark(account.provider),
+        el('div', { class: 'account-title' }, title, meta),
+        el('span', { class: 'account-tools' }, editButton, deleteButton)));
+
+    if (missing.length) {
+      const fill = el('button', { type: 'button', class: 'btn sm' }, icon('key'), '填写凭证');
+      fill.addEventListener('click', () => openAccountDialog(account));
+      const needed = missing.map((field) => field.label).join('、');
+      const active = account.domains.some((domain) => domain.rank != null);
+      card.append(el('div', { class: 'account-alert', role: 'note' }, icon('alert'),
+        el('span', { class: 'text', text: active ? `缺少 ${needed}，此账号中的域名暂时无法更新。` : `还没有填写 ${needed}。` }),
+        fill));
+    }
+
+    const list = el('div', { class: 'domain-list' });
+    if (account.domains.length) {
+      list.append(el('div', { class: 'domain-list-head', 'aria-hidden': 'true' },
+        el('span', { text: `域名（${account.domains.length}）` }), el('span', { text: '使用的优选 IP' })));
+      for (const domain of account.domains) list.append(domainRow(account, domain, original));
+    } else {
+      list.append(el('div', { class: 'domain-empty', text: '还没有域名。在下方输入需要自动更新的完整域名，例如 cdn.example.com' }));
+    }
+    card.append(list, domainAddForm(account));
+    if (account.addError) card.append(el('div', { class: 'domain-add-error', role: 'alert', text: account.addError }));
+    return card;
+  }
+
+  function rankSelect(rank, label, focusKey) {
+    const top = Math.max(dnsState.rankLimit, rank || 0);
+    const select = el('select', { class: 'rank-select', 'aria-label': label, 'data-focus': focusKey });
+    for (let value = 1; value <= top; value++) {
+      const text = value > dnsState.rankLimit ? `Top${value}（超出候选数）` : value === 1 ? 'Top1 · 最快' : `Top${value}`;
+      select.append(el('option', { value: String(value), text }));
+    }
+    select.append(el('option', { value: '', text: '暂停更新' }));
+    select.value = rank == null ? '' : String(rank);
+    return select;
+  }
+
+  function setPickerRank(picker, rank) {
+    if (rank == null) picker.style.removeProperty('--rank-color');
+    else picker.style.setProperty('--rank-color', rankColor(rank));
+  }
+
+  function rankPicker(select, rank) {
+    const picker = el('span', { class: 'rank-picker' }, el('i', { class: 'rank-swatch', 'aria-hidden': 'true' }), select);
+    setPickerRank(picker, rank);
+    return picker;
+  }
+
+  function domainRow(account, domain, original) {
+    const before = original ? original.domains.find((item) => item.name === domain.name) : null;
+    const changed = !before || before.rank !== domain.rank;
+    const overLimit = domain.rank != null && domain.rank > dnsState.rankLimit;
+
+    const select = rankSelect(domain.rank, `${domain.name} 使用的优选 IP`, `${account.key}:rank:${domain.name}`);
+    select.addEventListener('change', () => {
+      domain.rank = select.value ? Number(select.value) : null;
+      dnsChanged();
+    });
+    const remove = el('button', { type: 'button', class: 'btn ghost icon sm', title: '删除域名', 'aria-label': `删除 ${domain.name}` }, icon('trash'));
+    remove.addEventListener('click', () => {
+      account.domains = account.domains.filter((item) => item !== domain);
+      dnsChanged(`${account.key}:add`);
+    });
+
+    return el('div', { class: `domain-row${changed ? ' changed' : ''}${domain.rank == null ? ' paused' : ''}` },
+      el('span', { class: 'name', text: domain.name, title: domain.name }),
+      overLimit ? el('span', { class: 'chip warn', title: `每轮候选 IP 数小于 ${domain.rank}，该名次分配不到 IP，保存时会被拒绝` }, icon('alert'), '超出候选数') : null,
+      rankPicker(select, domain.rank),
+      remove);
+  }
+
+  function domainAddForm(account) {
+    const input = el('input', {
+      type: 'text', spellcheck: 'false', autocomplete: 'off', 'data-focus': `${account.key}:add`,
+      placeholder: '输入域名，可粘贴多个', title: '完整域名，例如 cdn.example.com；可一次粘贴多个，用空格、逗号或换行分隔',
+      'aria-label': `添加域名到 ${account.name}`
+    });
+    input.value = account.draft;
+    const select = rankSelect(account.draftRank, '新域名使用的优选 IP', `${account.key}:add-rank`);
+    const picker = rankPicker(select, account.draftRank);
+    const form = el('form', { class: `domain-add${account.addError ? ' invalid' : ''}`, novalidate: '' },
+      input, picker, el('button', { type: 'submit', class: 'btn' }, icon('plus'), '添加'));
+
+    input.addEventListener('input', () => {
+      account.draft = input.value;
+      if (account.addError) {
+        account.addError = '';
+        form.classList.remove('invalid');
+        const error = form.nextElementSibling;
+        if (error && error.classList.contains('domain-add-error')) error.remove();
+      }
+      updateDnsDirty();
+    });
+    select.addEventListener('change', () => {
+      account.draftRank = select.value ? Number(select.value) : null;
+      setPickerRank(picker, account.draftRank);
+    });
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (addDomains(account, input.value, account.draftRank)) account.draft = '';
+      dnsChanged(`${account.key}:add`);
+    });
+    return form;
+  }
+
+  /** 把输入的域名加入账号；格式有误时不添加任何域名并返回 false */
+  function addDomains(account, text, rank) {
+    const names = text.split(/[\s,;，；]+/).map(normalizeDomain).filter(Boolean);
+    account.addError = '';
+    if (!names.length) {
+      account.addError = '请输入域名';
+      return false;
+    }
+    const invalid = names.filter((name) => name.length > 253 || !DOMAIN_RE.test(name));
+    if (invalid.length) {
+      account.addError = `域名格式无效：${invalid.join('、')}。请输入完整域名，不含 http:// 和路径`;
+      return false;
+    }
+    const existing = new Set(account.domains.map((domain) => domain.name));
+    const duplicates = [];
+    for (const name of names) {
+      if (existing.has(name)) {
+        duplicates.push(name);
+        continue;
+      }
+      existing.add(name);
+      account.domains.push({ name, rank });
+    }
+    if (duplicates.length) account.addError = `已在此账号中，已跳过：${duplicates.join('、')}`;
+    return true;
+  }
+
+  async function deleteAccount(account) {
+    const saved = account.id && dnsState.original.has(account.id);
+    if (saved || account.domains.length) {
+      const text = account.domains.length
+        ? `其中的 ${account.domains.length} 个域名将不再自动更新，服务商中已有的解析记录不会被删除。点击页面底部的「保存」后生效。`
+        : '点击页面底部的「保存」后生效。';
+      if (!(await confirmAction(`删除 DNS 账号「${account.name}」？`, text, '删除', true))) return;
+    }
+    dnsState.accounts = dnsState.accounts.filter((item) => item !== account);
+    dnsChanged();
+  }
+
+  /** 与上次加载相比的修改数：新账号连同其域名、名称、凭证、域名的增删与名次变化，以及输入框中尚未添加的域名 */
+  function dnsChangeCount() {
+    if (!dnsState.loaded) return 0;
+    let count = 0;
+    const kept = new Set();
+    for (const account of dnsState.accounts) {
+      if (account.draft.trim()) count++;
+      const original = account.id ? dnsState.original.get(account.id) : null;
+      if (!original) {
+        count += 1 + account.domains.length;
+        continue;
+      }
+      kept.add(account.id);
+      if (account.name !== original.name) count++;
+      count += Object.keys(account.edits).length;
+      const before = new Map(original.domains.map((domain) => [domain.name, domain.rank]));
+      for (const domain of account.domains) {
+        if (!before.has(domain.name) || before.get(domain.name) !== domain.rank) count++;
+        before.delete(domain.name);
+      }
+      count += before.size;
+    }
+    for (const id of dnsState.original.keys()) {
+      if (!kept.has(id)) count++;
+    }
+    return count;
+  }
+
+  function updateDnsDirty() {
+    const count = dnsChangeCount();
+    $('dnsDirty').textContent = count ? `${count} 项未保存的修改` : '没有未保存的修改';
+    $('dnsDirtyDot').className = count ? 'dot warn' : 'dot idle';
+    $('btnDnsSave').disabled = count === 0 || dnsState.saving;
+    $('btnDnsReset').disabled = count === 0 || dnsState.saving;
+    $('tabDns').classList.toggle('dirty', count > 0);
+    return count;
+  }
+
+  async function saveDns() {
+    // 输入框中还没点「添加」的域名一并保存，免得误以为已经加上了
+    for (const account of dnsState.accounts) {
+      if (!account.draft.trim()) continue;
+      if (!addDomains(account, account.draft, account.draftRank)) {
+        renderDnsAccounts(`${account.key}:add`, true);
+        showToast(false, `「${account.name}」中有无法添加的域名，请先修正`);
+        return;
+      }
+      account.draft = '';
+    }
+    if (dnsChangeCount() === 0) {
+      renderDnsAccounts();
+      return;
+    }
+
+    const body = {
+      accounts: dnsState.accounts.map((account) => ({
+        id: account.id,
+        provider: account.provider,
+        name: account.name,
+        credentials: account.edits,
+        domains: account.domains.map((domain) => ({ name: domain.name, rank: domain.rank }))
+      }))
+    };
+    dnsState.saving = true;
+    renderDnsAccounts();
+    try {
+      const response = await api('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CFCDN-Action': '1' },
+        body: JSON.stringify(body)
+      });
+      const result = await response.json().catch(() => ({ ok: false, message: `HTTP ${response.status}`, errors: {} }));
+      if (!result.ok) {
+        dnsState.error = Object.values(result.errors || {})[0] || result.message;
+        renderDnsAccounts();
+        $('dnsError').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast(false, `保存失败：${dnsState.error}`);
+        return;
+      }
+      showToast(true, result.selectionQueued
+        ? 'DNS 配置已保存，已安排一次全量优选来更新域名'
+        : result.message === '设置没有变化' ? result.message : 'DNS 配置已保存');
+      await loadSettings('dns');
+      refreshStatus().catch(() => {});
+    } catch (error) {
+      showToast(false, `保存失败：${error.message}`);
+    } finally {
+      dnsState.saving = false;
+      updateDnsDirty();
+    }
+  }
+
+  $('btnDnsSave').addEventListener('click', saveDns);
+  $('btnDnsReset').addEventListener('click', renderDns);
+  $('btnAddAccount').addEventListener('click', () => openAccountDialog(null));
+
+  // ---------- DNS 账号对话框 ----------
+  const accountDialogState = { account: null, provider: null };
+
+  function suggestAccountName(providerId) {
+    const base = providerInfo(providerId).name;
+    const names = new Set(dnsState.accounts.map((account) => account.name));
+    if (!names.has(base)) return base;
+    for (let index = 2; ; index++) {
+      if (!names.has(`${base} ${index}`)) return `${base} ${index}`;
+    }
+  }
+
+  function openAccountDialog(account, providerId) {
+    const dialog = $('accountDialog');
+    accountDialogState.account = account;
+    accountDialogState.provider = account ? account.provider : providerId || dnsState.providers.keys().next().value;
+    $('accountDialogTitle').textContent = account ? '编辑 DNS 账号' : '添加 DNS 账号';
+    $('accountOk').textContent = account ? '确定' : '添加账号';
+    $('accountProviderField').hidden = !!account;
+    $('accountProviderStatic').hidden = !account;
+    if (account) {
+      $('accountProviderStatic').replaceChildren(providerMark(account.provider, true), el('span', { text: providerInfo(account.provider).name }));
+    } else {
+      renderProviderOptions();
+    }
+    $('accountName').value = account ? account.name : '';
+    $('accountDialogError').textContent = '';
+    renderAccountDialogProvider();
+
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+    // 从空状态选择了服务商时直接填写凭证；从顶部按钮添加时先确认服务商
+    const focus = account ? $('accountName')
+      : providerId ? $('accountCredentialFields').querySelector('input')
+        : $('accountProviderOptions').querySelector('input:checked');
+    if (focus) focus.focus();
+  }
+
+  function renderProviderOptions() {
+    const container = $('accountProviderOptions');
+    container.replaceChildren(...[...dnsState.providers.values()].map((provider) => {
+      const input = el('input', { type: 'radio', name: 'accountProvider', value: provider.id });
+      input.checked = provider.id === accountDialogState.provider;
+      input.addEventListener('change', () => {
+        accountDialogState.provider = provider.id;
+        for (const option of container.children) option.classList.toggle('selected', option.querySelector('input').checked);
+        renderAccountDialogProvider();
+      });
+      return el('label', { class: `provider-option${input.checked ? ' selected' : ''}` },
+        input, providerMark(provider.id, true), el('span', { text: provider.name }));
+    }));
+  }
+
+  function renderAccountDialogProvider() {
+    const provider = providerInfo(accountDialogState.provider);
+    const account = accountDialogState.account;
+    $('accountProviderHelp').textContent = provider.description;
+    $('accountName').placeholder = account ? provider.name : suggestAccountName(provider.id);
+    $('accountDialogError').textContent = '';
+    $('accountCredentialFields').replaceChildren(...provider.fields.map((field) => {
+      const id = `account-credential-${field.key}`;
+      const status = account ? credentialStatus(account, field.key) : { set: false };
+      const input = el('input', { type: 'password', id, spellcheck: 'false', autocomplete: 'new-password', 'data-key': field.key });
+      input.value = account && account.edits[field.key] ? account.edits[field.key] : '';
+      input.placeholder = status.set && !status.staged ? `已设置（${status.hint}），留空保持不变` : account ? '未填写' : '必填';
+      return el('div', { class: 'field' },
+        el('div', { class: 'field-head' }, el('label', { class: 'name', for: id, text: field.label })),
+        input,
+        el('div', { class: 'desc', text: field.description }));
+    }));
+  }
+
+  $('accountForm').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const provider = providerInfo(accountDialogState.provider);
+    const account = accountDialogState.account;
+    const name = $('accountName').value.trim() || $('accountName').placeholder;
+    const edits = {};
+    for (const input of $('accountCredentialFields').querySelectorAll('input[data-key]')) {
+      const value = input.value.trim();
+      if (value) edits[input.dataset.key] = value;
+    }
+    if (!account) {
+      const missing = provider.fields.filter((field) => !edits[field.key]);
+      if (missing.length) {
+        $('accountDialogError').textContent = `请填写 ${missing.map((field) => field.label).join('、')}`;
+        const input = $(`account-credential-${missing[0].key}`);
+        if (input) input.focus();
+        return;
+      }
+    }
+
+    let focusKey;
+    if (account) {
+      account.name = name;
+      account.edits = edits;
+      focusKey = `${account.key}:edit`;
+    } else {
+      const created = newAccountState({ provider: provider.id, name, edits });
+      dnsState.accounts.push(created);
+      focusKey = `${created.key}:add`;
+    }
+    $('accountDialog').close();
+    dnsChanged(focusKey, !account);
+  });
+  $('accountCancel').addEventListener('click', () => $('accountDialog').close());
+
   window.addEventListener('beforeunload', (event) => {
-    if (settingsState.data && updateDirty() > 0) {
+    if (settingsDirtyCount() > 0 || dnsChangeCount() > 0) {
       event.preventDefault();
       event.returnValue = '';
     }
   });
 
   // ---------- 页面切换 ----------
+  const PAGES = [
+    { name: 'dashboard', view: 'viewDashboard', tab: 'tabDashboard' },
+    { name: 'dns', view: 'viewDns', tab: 'tabDns' },
+    { name: 'settings', view: 'viewSettings', tab: 'tabSettings' }
+  ];
+
   function route() {
-    const settings = location.hash === '#settings';
-    $('viewDashboard').hidden = settings;
-    $('viewSettings').hidden = !settings;
-    if (settings) {
-      $('tabSettings').setAttribute('aria-current', 'page');
-      $('tabDashboard').removeAttribute('aria-current');
-      if (!settingsState.data || updateDirty() === 0) {
-        loadSettings().catch((error) => showToast(false, `加载设置失败：${error.message}`));
-      }
-    } else {
-      $('tabDashboard').setAttribute('aria-current', 'page');
-      $('tabSettings').removeAttribute('aria-current');
+    const page = location.hash === '#settings' ? 'settings' : location.hash === '#dns' ? 'dns' : 'dashboard';
+    for (const item of PAGES) {
+      $(item.view).hidden = item.name !== page;
+      if (item.name === page) $(item.tab).setAttribute('aria-current', 'page');
+      else $(item.tab).removeAttribute('aria-current');
+    }
+    $('setupBanner').querySelector('a').hidden = page === 'dns';
+    if (page === 'dashboard') {
       renderLatency();
       renderRunChart();
+    } else {
+      loadSettings().catch((error) => showToast(false, `加载设置失败：${error.message}`));
     }
   }
 
@@ -2199,7 +2525,7 @@ dialog p { margin: 0; color: var(--text-secondary); }
     const rows = samples.slice(-300).reverse();
     const table = el('table', null,
       el('thead', null, el('tr', null,
-        el('th', { text: '时间' }), el('th', { text: '排名' }), el('th', { text: 'IP' }),
+        el('th', { text: '时间' }), el('th', { text: '名次' }), el('th', { text: 'IP' }),
         el('th', { class: 'num', text: 'HTTP 延迟' }), el('th', { text: '来源' }))),
       el('tbody', null, ...rows.map((sample) => el('tr', null,
         el('td', { class: 'muted', text: fmtDateTime(sample.t) }),
@@ -2355,7 +2681,7 @@ dialog p { margin: 0; color: var(--text-secondary); }
     if (run.dnsUpdates.length > 0) {
       dns.append(el('div', { class: 'subhead', text: 'DNS 更新' }), el('div', { class: 'table-wrap' }, el('table', null,
         el('thead', null, el('tr', null,
-          el('th', { text: 'DNS 服务商' }), el('th', { text: '域名' }), el('th', { text: '排名' }),
+          el('th', { text: 'DNS 账号' }), el('th', { text: '域名' }), el('th', { text: '名次' }),
           el('th', { text: 'IP' }), el('th', { text: '更新结果' }))),
         el('tbody', null, ...run.dnsUpdates.map((update) => el('tr', null,
           el('td', { text: update.provider }),

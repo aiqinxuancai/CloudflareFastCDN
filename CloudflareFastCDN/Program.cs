@@ -118,7 +118,7 @@ namespace CloudflareFastCDN
             Console.WriteLine($"  配置文件: {Path.GetFullPath(SettingsManager.SettingsFile)}");
             Console.WriteLine($"  Web监听: {AppConfig.WebHost}:{AppConfig.WebPort}");
             Console.WriteLine(DnsSetup.TryCreate(SettingsManager.Current, out var dnsSetup, out var dnsError)
-                ? $"  DNS更新: {FormatTargets(dnsSetup.Targets)}"
+                ? $"  DNS更新: {FormatTargets(dnsSetup)}"
                 : $"  DNS更新: (未配置：{dnsError})");
             foreach (var item in SettingsManager.BuildSummary())
             {
@@ -126,11 +126,11 @@ namespace CloudflareFastCDN
             }
         }
 
-        private static string FormatTargets(IEnumerable<DnsTarget> targets)
+        private static string FormatTargets(DnsSetup setup)
         {
-            return string.Join("；", targets
+            return string.Join("；", setup.Targets
                 .GroupBy(target => target.Rank)
-                .Select(group => $"Top{group.Key} {string.Join(", ", group.Select(target => $"[{target.ProviderName}]{target.Domain}"))}"));
+                .Select(group => $"Top{group.Key} {string.Join(", ", group.Select(setup.Describe))}"));
         }
 
         /// <summary>
@@ -152,7 +152,7 @@ namespace CloudflareFastCDN
                 {
                     if (reportedError != null)
                     {
-                        Console.WriteLine($"DNS配置已完成：{FormatTargets(setup.Targets)}");
+                        Console.WriteLine($"DNS配置已完成：{FormatTargets(setup)}");
                     }
 
                     _dnsSetup = setup;
@@ -162,7 +162,7 @@ namespace CloudflareFastCDN
 
                 if (error != reportedError)
                 {
-                    Console.WriteLine($"{error}；请在Web管理页面的设置中完成配置");
+                    Console.WriteLine(error);
                     reportedError = error;
                 }
 
@@ -967,22 +967,22 @@ namespace CloudflareFastCDN
                 var updatedTargets = new List<DnsTarget>();
                 foreach (var target in targets.Where(target => target.Rank == rank))
                 {
-                    var dnsUpdateProvider = dnsUpdateProviders.First(provider => provider.ProviderName == target.ProviderName);
+                    var dnsUpdateProvider = dnsUpdateProviders.First(provider => provider.AccountId == target.AccountId);
                     var domain = target.Domain;
                     var updated = false;
                     try
                     {
-                        Console.WriteLine($"开始更新[{dnsUpdateProvider.ProviderName}]域名 {domain} {rankedIp.IP}（Top{rank}）");
+                        Console.WriteLine($"开始更新[{dnsUpdateProvider.DisplayName}]域名 {domain} {rankedIp.IP}（Top{rank}）");
                         DashboardState.SetSelectionDetail($"更新DNS {domain}");
                         updated = await dnsUpdateProvider.Manager.AddOrUpdateARecord(domain, rankedIp.IP.ToString());
                         if (updated)
                         {
-                            Console.WriteLine($"已完成更新[{dnsUpdateProvider.ProviderName}]域名 {domain}");
+                            Console.WriteLine($"已完成更新[{dnsUpdateProvider.DisplayName}]域名 {domain}");
                             updatedTargets.Add(target);
                         }
                         else
                         {
-                            Console.WriteLine($"更新[{dnsUpdateProvider.ProviderName}]域名失败 {domain}");
+                            Console.WriteLine($"更新[{dnsUpdateProvider.DisplayName}]域名失败 {domain}");
                         }
                     }
                     catch (Exception ex)
@@ -992,7 +992,7 @@ namespace CloudflareFastCDN
 
                     DashboardState.UpdateRun(run => run.DnsUpdates.Add(new DnsUpdateResult
                     {
-                        Provider = dnsUpdateProvider.ProviderName,
+                        Provider = dnsUpdateProvider.DisplayName,
                         Domain = domain,
                         Rank = rank,
                         Ip = rankedIp.IP.ToString(),
@@ -1058,7 +1058,7 @@ namespace CloudflareFastCDN
                         Ok = false,
                         Rank = rank,
                         Ip = ip.ToString(),
-                        Message = $"Top{rank} 尚未配置域名，请先在「设置 → 更新排名」中分配域名"
+                        Message = $"还没有域名使用 Top{rank}，请先在「DNS 解析」页面为域名选择 Top{rank}"
                     });
                 }
 
@@ -1089,20 +1089,20 @@ namespace CloudflareFastCDN
                 var updatedTargets = new List<DnsTarget>();
                 foreach (var target in rankTargets)
                 {
-                    var provider = dnsSetup.Providers.First(item => item.ProviderName == target.ProviderName);
+                    var provider = dnsSetup.GetProvider(target);
                     var updated = false;
                     try
                     {
-                        Console.WriteLine($"开始手动更新[{provider.ProviderName}]域名 {target.Domain} {ipText}（Top{rank}）");
+                        Console.WriteLine($"开始手动更新[{provider.DisplayName}]域名 {target.Domain} {ipText}（Top{rank}）");
                         updated = await provider.Manager.AddOrUpdateARecord(target.Domain, ipText);
                         if (updated)
                         {
-                            Console.WriteLine($"已完成手动更新[{provider.ProviderName}]域名 {target.Domain}");
+                            Console.WriteLine($"已完成手动更新[{provider.DisplayName}]域名 {target.Domain}");
                             updatedTargets.Add(target);
                         }
                         else
                         {
-                            Console.WriteLine($"手动更新[{provider.ProviderName}]域名失败 {target.Domain}");
+                            Console.WriteLine($"手动更新[{provider.DisplayName}]域名失败 {target.Domain}");
                         }
                     }
                     catch (Exception ex)
@@ -1112,7 +1112,7 @@ namespace CloudflareFastCDN
 
                     updates.Add(new DnsUpdateResult
                     {
-                        Provider = provider.ProviderName,
+                        Provider = provider.DisplayName,
                         Domain = target.Domain,
                         Rank = rank,
                         Ip = ipText,

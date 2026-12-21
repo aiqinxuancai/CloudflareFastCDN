@@ -132,15 +132,15 @@ public sealed class QuickToolsTests : IDisposable
     [Fact]
     public async Task ManualAssignUpdatesDnsSelectionAndDashboardWhilePreservingOtherRanks()
     {
-        var top1Target = new DnsTarget("Cloudflare", "top1.example.com", 1);
-        var top2Target = new DnsTarget("Cloudflare", "top2.example.com", 2);
+        var top1Target = new DnsTarget("cloudflare-1", "top1.example.com", 1);
+        var top2Target = new DnsTarget("cloudflare-1", "top2.example.com", 2);
         var oldTop1 = new AssignedIp(IPAddress.Parse("192.0.2.1"), TimeSpan.FromMilliseconds(120), 1, new[] { top1Target });
         var oldTop2 = new AssignedIp(IPAddress.Parse("192.0.2.2"), TimeSpan.FromMilliseconds(150), 2, new[] { top2Target });
         Program.CurrentSelection = new SelectionResult(new[] { oldTop1, oldTop2 });
         DashboardState.SetAssignedIps(new[] { (1, "192.0.2.1", 120d), (2, "192.0.2.2", 150d) });
 
         var manager = new FakeDnsManager();
-        var setup = new DnsSetup(new[] { new DnsUpdateProvider("Cloudflare", manager) }, new[] { top1Target, top2Target });
+        var setup = new DnsSetup(new[] { new DnsUpdateProvider("cloudflare-1", "Cloudflare", manager) }, new[] { top1Target, top2Target });
         var newIp = IPAddress.Parse("104.16.1.88");
 
         var (statusCode, response) = await Program.ManualAssignRankAsync(
@@ -174,9 +174,9 @@ public sealed class QuickToolsTests : IDisposable
     [Fact]
     public async Task ManualAssignProbesBaselineWhenOmittedAndAllowsZeroBaselineEstablishmentOnNextRecheck()
     {
-        var top1Target = new DnsTarget("Cloudflare", "top1.example.com", 1);
+        var top1Target = new DnsTarget("cloudflare-1", "top1.example.com", 1);
         var manager = new FakeDnsManager();
-        var setup = new DnsSetup(new[] { new DnsUpdateProvider("Cloudflare", manager) }, new[] { top1Target });
+        var setup = new DnsSetup(new[] { new DnsUpdateProvider("cloudflare-1", "Cloudflare", manager) }, new[] { top1Target });
         var newIp = IPAddress.Parse("104.16.2.10");
 
         // 探测失败时仍更新 DNS，基线记为 0
@@ -208,9 +208,9 @@ public sealed class QuickToolsTests : IDisposable
     [Fact]
     public async Task ManualAssignRejectsUnconfiguredRankAndBusyState()
     {
-        var top1Target = new DnsTarget("Cloudflare", "top1.example.com", 1);
+        var top1Target = new DnsTarget("cloudflare-1", "top1.example.com", 1);
         var manager = new FakeDnsManager();
-        var setup = new DnsSetup(new[] { new DnsUpdateProvider("Cloudflare", manager) }, new[] { top1Target });
+        var setup = new DnsSetup(new[] { new DnsUpdateProvider("cloudflare-1", "Cloudflare", manager) }, new[] { top1Target });
 
         var (missingStatus, missingResp) = await Program.ManualAssignRankAsync(
             3,

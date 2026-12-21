@@ -13,7 +13,7 @@
 [![GHCR](https://img.shields.io/badge/ghcr.io-cloudflarefastcdn-2a78d6?style=flat-square&logo=docker&logoColor=white)](https://github.com/aiqinxuancai/CloudflareFastCDN/pkgs/container/cloudflarefastcdn)
 [![.NET](https://img.shields.io/badge/.NET-9.0-512BD4?style=flat-square&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 
-[快速开始](#快速开始) · [界面预览](#界面预览) · [域名与更新排名](#域名与更新排名) · [工作原理](#工作原理) · [配置](#配置) · [常见问题](#常见问题)
+[快速开始](#快速开始) · [界面预览](#界面预览) · [DNS 账号与域名](#dns-账号与域名) · [工作原理](#工作原理) · [配置](#配置) · [常见问题](#常见问题)
 
 </div>
 
@@ -31,10 +31,10 @@
 ## 功能
 
 - **多轮筛选**：按 `/24` 子网抽样 Cloudflare IPv4 网段，经两轮 ICMP Ping、子网缓存 TCP Ping 和 HTTP 验证选出最快的节点，可选按下载带宽排序
-- **任意域名、任意名次**：域名按 DNS 服务商管理，在「更新排名」中拖动即可把任意域名放到 Top1 ~ Top8 的任意名次
+- **任意域名、任意名次**：每个域名直接选择使用 Top1 ~ Top8 中第几名的优选 IP，也可以暂停更新
 - **只换坏掉的那个**：定期复检全部已分配 IP，只为延迟异常或失联的名次重新优选，正常的 IP 和基线保持不动
-- **三家 DNS 服务商**：Cloudflare、腾讯云 DNSPod、阿里云解析可以同时使用，自动创建或更新 A 记录
-- **Web 管理面板**：实时状态、延迟趋势图、每轮优选的完整过程、子网缓存管理、快捷 HTTP 测速与手动指定 Top1 ~ TopN IP、运行日志，以及全部设置项；支持浅色 / 深色主题和登录密码
+- **多个 DNS 账号**：支持 Cloudflare、腾讯云 DNSPod、阿里云解析，同一服务商可以添加多个账号，各自维护凭证和域名，自动创建或更新 A 记录
+- **Web 管理面板**：实时状态、延迟趋势图、每轮优选的完整过程、子网缓存管理、快捷 HTTP 测速与手动指定 Top1 ~ TopN IP、运行日志；DNS 账号与运行参数分页管理；支持浅色 / 深色主题和登录密码
 - **一个配置文件**：全部设置保存在 `settings.json`，页面修改即时写回；旧版的环境变量配置会在首次启动时自动迁移
 - **开箱即用**：提供 Docker 镜像与 Windows / Linux 原生 AOT 可执行文件
 
@@ -48,13 +48,13 @@
     </td>
   </tr>
   <tr>
-    <td width="50%" valign="top">
-      <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-ranking-dark.webp"><img src="docs/images/settings-ranking.webp" alt="更新排名：拖动域名到任意名次"></picture>
-      <p align="center"><b>更新排名</b><br><sub>跨服务商拖动域名到任意 TopN，未排名的域名不会被更新</sub></p>
+    <td width="62%" valign="top">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/dns-accounts-dark.webp"><img src="docs/images/dns-accounts.webp" alt="DNS 解析：多个 DNS 账号，每个域名直接选择使用的名次"></picture>
+      <p align="center"><b>DNS 解析</b><br><sub>按账号管理域名，每个域名直接选择 TopN 或暂停更新</sub></p>
     </td>
-    <td width="50%" valign="top">
-      <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-provider-dark.webp"><img src="docs/images/settings-provider.webp" alt="DNS 服务商：凭证与域名管理"></picture>
-      <p align="center"><b>服务商与域名</b><br><sub>每家服务商单独填写凭证、添加域名，密钥只写不读</sub></p>
+    <td width="38%" valign="top">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/dns-account-dialog-dark.webp"><img src="docs/images/dns-account-dialog.webp" alt="添加 DNS 账号：选择服务商并填写凭证"></picture>
+      <p align="center"><b>添加 DNS 账号</b><br><sub>同一服务商可添加多个账号，密钥只写不读</sub></p>
     </td>
   </tr>
   <tr>
@@ -74,11 +74,11 @@ cp .env.example .env
 docker compose up -d
 ```
 
-打开 `http://<主机IP>:19401/`，首次启动会自动进入「设置」页面：
+打开 `http://<主机IP>:19401/`，首次启动会自动进入「DNS 解析」页面：
 
-1. 在 **Cloudflare / 腾讯云 DNSPod / 阿里云解析** 中填写凭证并添加域名
-2. 在 **更新排名** 中把域名拖到需要的名次（Top1 使用最快的 IP）
-3. 点击 **保存设置**，程序随即开始优选
+1. 点击 **添加 DNS 账号**，选择 Cloudflare / 腾讯云 DNSPod / 阿里云解析并填写 API 凭证
+2. 在账号中添加域名，并为每个域名选择使用的名次（Top1 使用最快的 IP）
+3. 点击 **保存**，程序随即开始优选
 
 > [!IMPORTANT]
 > 请同时在「设置 → Web 管理」中设置登录密码。未设置密码时，任何能访问该端口的人都可以查看和修改设置。
@@ -119,15 +119,16 @@ docker run -d \
 > [!TIP]
 > 需要更换访问端口时，只修改端口映射冒号左侧的宿主机端口即可（例如 `-p 8080:19401`），无需改动容器内的监听端口。
 
-## 域名与更新排名
+## DNS 账号与域名
 
-域名属于各自的 DNS 服务商：在服务商的设置中单独添加，添加时不需要指定排名。
+DNS 配置在管理页面的「DNS 解析」中维护，与其他运行参数分开：
 
-排名在「更新排名」中统一调整：把域名拖到 Top1 ~ Top8 的任意名次（也可以用每个名次下方的列表），任意服务商的域名都可以放到任意名次，同一名次可以放多个域名。每轮优选后，**TopN 中的域名会被更新为第 N 名的 IP**；未排名的域名保留在配置中，但不会被更新。
+- **DNS 账号**：一个账号对应一个服务商的一套 API 凭证。同一服务商可以添加多个账号（例如个人和公司各一个 Cloudflare 账号），每个账号可以起一个名称，用于在页面和日志中区分
+- **域名**：添加在所属的账号中，添加时即可选择名次。每轮优选后，**选择了 TopN 的域名会被更新为第 N 名的 IP**；同一名次可以有多个域名，也可以来自不同账号。选择「暂停更新」的域名保留在列表中，但不会被修改
 
-- 只有存在已排名域名的服务商才需要填写凭证
-- 可用的最高名次不超过「每轮候选 IP 数」，否则高名次永远分配不到 IP，保存时会被拒绝
-- 修改已排名的域名、名次或对应服务商的凭证会自动安排一次全量优选；只添加未排名的域名不会触发优选
+- 只有包含需要更新域名的账号才必须填写完整凭证
+- 可选的最高名次不超过「设置 → 优选参数」中的每轮候选 IP 数，否则高名次永远分配不到 IP
+- 修改需要更新的域名、名次或对应账号的凭证会自动安排一次全量优选；只添加暂停更新的域名或修改账号名称不会触发优选
 
 ## 工作原理
 
@@ -163,7 +164,7 @@ flowchart LR
 <details>
 <summary><b>筛选与复检的细节</b></summary>
 
-- **首次启动预检**：解析所有已排名域名的 A 记录，对去重后的每个 IPv4 地址做一次 HTTP 检查，并以检查延迟作为后续复检的初始基线。任一域名解析失败、没有 IPv4 地址、连接失败或延迟大于 `revalidation.maxDelayMs` 时立即全量优选；全部正常时不改写 DNS，直接进入等待周期。启用 `schedule.forceInitialFullSelection` 可让首次启动必定全量优选。
+- **首次启动预检**：解析所有需要更新的域名的 A 记录，对去重后的每个 IPv4 地址做一次 HTTP 检查，并以检查延迟作为后续复检的初始基线。任一域名解析失败、没有 IPv4 地址、连接失败或延迟大于 `revalidation.maxDelayMs` 时立即全量优选；全部正常时不改写 DNS，直接进入等待周期。启用 `schedule.forceInitialFullSelection` 可让首次启动必定全量优选。
 - **两轮 ICMP**：第 1 轮默认 4 次 Ping、0 丢包（`selection.firstRoundPingCount` / `selection.firstRoundMaxPacketLoss`）；第 2 轮默认选取本轮实际抽样数量的前 25%（向上取整，如抽样 400 个时取 100 个，可通过 `selection.secondRoundCandidatePercent` 调整），默认 5 次 Ping、0 丢包（`selection.secondRoundPingCount` / `selection.secondRoundMaxPacketLoss`）。
 - **最终候选**：共 `selection.httpCandidateCount` 个，其中 `selection.cachedCandidateCount` 个名额留给子网缓存（从延迟最低的缓存子网中各随机取一个 IP，通过 TCP Ping 即入选），其余取第二轮 ICMP 的靠前结果；缓存通过的 IP 不足时由 ICMP 结果补足。
 - **子网缓存**：每轮 Top1 所在的 `/24` 子网会被缓存（默认最多 `10` 个，可通过 `selection.maxCachedSubnets` 调整，按最新实测延迟排序）。当抽样名额 ≥ 2 且缓存数大于名额时，保留 1 个名额轮转抽样最久未验证的候补子网，每次 HTTP 验证与复检都会刷新实测延迟；连续多次探测失败（TCP Ping / HTTP 验证 / 复检，默认 `3` 次，`selection.subnetEvictThreshold`）或自动子网连续多轮优选未被选中（默认 `10` 轮，`selection.subnetMaxIdleRuns`）会自动移除，满额时优先淘汰长期未选中的自动子网。概览页的「子网缓存」支持手动添加、删除或单行一键随机抽测 HTTP 延迟；手动添加的子网固定排在最前，不会因缓存已满或长期未选中被挤出。
@@ -190,25 +191,39 @@ flowchart LR
 读取时会逐项校验，格式错误或超出范围的值会在日志中提示并使用默认值；整个文件不是有效 JSON 时会备份为 `settings.json.invalid` 并重新生成。文件包含 DNS 凭证和登录密码，在 Linux 上以 `600` 权限保存。
 
 > [!NOTE]
-> **从旧版本升级**：旧版通过环境变量（`.env`）、命令行参数（`--KEY=VALUE`）或只有 `values` 字典的旧版 `settings.json` 配置。升级后首次启动时会把它们**一次性迁移**到新配置文件，优先级与旧版一致：环境变量 > 命令行参数 > 旧版 settings.json。旧版的 `*_DOMAINS` / `*_DOMAINS2` / `*_DOMAINS3` 会变成对应服务商下排名 Top1 / Top2 / Top3 的域名，旧版文件备份为 `settings.json.v1.bak`。迁移后环境变量不再生效，启动日志会列出残留的旧变量名，确认无误后即可删除。
+> **从旧版本升级**：旧版通过环境变量（`.env`）、命令行参数（`--KEY=VALUE`）或只有 `values` 字典的旧版 `settings.json` 配置。升级后首次启动时会把它们**一次性迁移**到新配置文件，优先级与旧版一致：环境变量 > 命令行参数 > 旧版 settings.json。每个服务商的旧版凭证会变成一个 DNS 账号，`*_DOMAINS` / `*_DOMAINS2` / `*_DOMAINS3` 变成该账号中使用 Top1 / Top2 / Top3 的域名，旧版文件备份为 `settings.json.v1.bak`。迁移后环境变量不再生效，启动日志会列出残留的旧变量名，确认无误后即可删除。
+>
+> 按服务商固定分节（`dns.cloudflare` / `dns.tencentCloud` / `dns.alibabaCloud`）的第 2 版配置文件会在启动时自动转换为 `dns.accounts`，原文件备份为 `settings.json.v2.bak`。
 
 <details>
 <summary><b>配置文件示例</b></summary>
 
 ```jsonc
 {
-  "version": 2,
+  "version": 3,
   "dns": {
-    "cloudflare": {
-      "apiToken": "your-api-token",
-      "domains": [
-        { "name": "cdn.example.com", "rank": 1 },
-        { "name": "cdn2.example.com", "rank": 2 },
-        { "name": "backup.example.com" }   // 未排名，不会被更新
-      ]
-    },
-    "tencentCloud": { "secretId": "", "secretKey": "", "domains": [] },
-    "alibabaCloud": { "accessKeyId": "", "accessKeySecret": "", "domains": [] }
+    "accounts": [
+      {
+        "id": "cloudflare-1",            // 账号标识，手工添加时可省略，启动时自动编号
+        "provider": "cloudflare",        // cloudflare / tencentCloud / alibabaCloud
+        "name": "个人账号",
+        "apiToken": "your-api-token",
+        "domains": [
+          { "name": "cdn.example.com", "rank": 1 },
+          { "name": "cdn2.example.com", "rank": 2 },
+          { "name": "backup.example.com" }   // 省略 rank 表示暂停更新
+        ]
+      },
+      {
+        "id": "tencentCloud-1",
+        "provider": "tencentCloud",
+        "name": "公司 DNSPod",
+        "secretId": "your-secret-id",
+        "secretKey": "your-secret-key",
+        "domains": [ { "name": "www.example.cn", "rank": 1 } ]
+      }
+      // 阿里云解析账号使用 accessKeyId / accessKeySecret
+    ]
   },
   "selection": {
     "maxIps": 400,
@@ -273,10 +288,13 @@ flowchart LR
 
 | 配置项 | 默认值 | 说明 |
 | --- | --- | --- |
-| `dns.cloudflare.apiToken` | 空 | Cloudflare API Token（需 DNS 编辑权限） |
-| `dns.tencentCloud.secretId` / `secretKey` | 空 | 腾讯云 API 凭证 |
-| `dns.alibabaCloud.accessKeyId` / `accessKeySecret` | 空 | 阿里云 API 凭证 |
-| `dns.*.domains` | 空 | 该服务商的域名列表；`rank` 为 1 ~ 8 表示使用第几名的 IP 更新，省略表示未排名 |
+| `dns.accounts` | 空 | DNS 账号列表，同一服务商可以有多个账号 |
+| `dns.accounts[].provider` | — | 服务商：`cloudflare` / `tencentCloud` / `alibabaCloud` |
+| `dns.accounts[].id` / `name` | 自动 | 账号标识（字母、数字、`_`、`-`，省略时自动编号）与显示名称（最多 32 个字符，省略时使用服务商名称） |
+| `dns.accounts[].apiToken` | 空 | Cloudflare 账号的 API Token（需 DNS 编辑权限） |
+| `dns.accounts[].secretId` / `secretKey` | 空 | 腾讯云 DNSPod 账号的 API 凭证 |
+| `dns.accounts[].accessKeyId` / `accessKeySecret` | 空 | 阿里云解析账号的 API 凭证 |
+| `dns.accounts[].domains` | 空 | 该账号的域名列表；`rank` 为 1 ~ 8 表示使用第几名的 IP 更新，省略表示暂停更新 |
 | `selection.maxIps` | `400` | 每轮最多抽样 IP 数 |
 | `selection.httpCandidateCount` | `10` | 每轮进入最终 HTTP 验证的 IP 数（1 ~ 30，含子网缓存），不能小于已使用的最高名次；每个候选约需 1 分钟验证 |
 | `selection.cachedCandidateCount` | `3` | 每轮从子网缓存中取出验证的 IP 数（0 ~ 30），不能大于 `httpCandidateCount` 和 `maxCachedSubnets`，`0` 表示不从缓存取 IP |
@@ -361,14 +379,14 @@ flowchart LR
 <details>
 <summary><b>为什么某个名次显示「未分配」？</b></summary>
 
-上一轮通过验证的 IP 数量少于该名次，或该名次的 DNS 更新失败。程序会在下一个周期单独为它补齐，不影响其他名次；也可以在「优选参数」中调大每轮候选 IP 数。
+上一轮通过验证的 IP 数量少于该名次，或该名次的 DNS 更新失败。程序会在下一个周期单独为它补齐，不影响其他名次；也可以在「设置 → 优选参数」中调大每轮候选 IP 数。
 
 </details>
 
 <details>
 <summary><b>只想维护部分域名，其余暂时不更新？</b></summary>
 
-在「更新排名」中把它们移到「未排名」即可，域名仍保留在服务商的列表中，随时可以重新排名。
+在「DNS 解析」中把这些域名的名次改为「暂停更新」即可，域名仍保留在账号中，随时可以重新选择名次。
 
 </details>
 

@@ -8,7 +8,11 @@ namespace CloudflareFastCDN.Settings
     /// </summary>
     internal sealed class AppSettings
     {
-        public const int CurrentVersion = 2;
+        /// <summary>
+        /// 3：DNS 改为可添加多个的账号列表（dns.accounts）；2：每个服务商固定一节（dns.cloudflare 等）；
+        /// 1：只有 values 字典的旧版文件。
+        /// </summary>
+        public const int CurrentVersion = 3;
 
         /// <summary>配置文件格式版本；旧版（只有 values 字典）没有这个字段。</summary>
         public int Version { get; set; } = CurrentVersion;
@@ -23,40 +27,48 @@ namespace CloudflareFastCDN.Settings
 
     internal sealed class DnsSettings
     {
-        public CloudflareSettings Cloudflare { get; set; } = new();
-        public TencentCloudSettings TencentCloud { get; set; } = new();
-        public AlibabaCloudSettings AlibabaCloud { get; set; } = new();
+        /// <summary>DNS 账号；同一服务商可以添加多个账号，每个账号维护自己的凭证和域名。</summary>
+        public List<DnsAccount> Accounts { get; set; } = new();
+
+        // 第 2 版配置文件按服务商固定分节，仅在读取旧文件时用于迁移，迁移后置空，不会再写入文件。
+        public DnsAccount? Cloudflare { get; set; }
+        public DnsAccount? TencentCloud { get; set; }
+        public DnsAccount? AlibabaCloud { get; set; }
     }
 
-    internal abstract class DnsProviderSettings
+    /// <summary>
+    /// 一个 DNS 服务商账号。凭证字段按服务商取用，其余服务商的字段为 null，不会写入文件。
+    /// </summary>
+    internal sealed class DnsAccount
     {
-        /// <summary>属于该服务商的域名；只有设置了排名的域名才会被更新。</summary>
+        /// <summary>账号的稳定标识，例如 cloudflare-1；页面提交时据此保留未修改的凭证。</summary>
+        [JsonPropertyOrder(-3)]
+        public string Id { get; set; } = string.Empty;
+
+        /// <summary>服务商：cloudflare / tencentCloud / alibabaCloud。</summary>
+        [JsonPropertyOrder(-2)]
+        public string Provider { get; set; } = string.Empty;
+
+        /// <summary>显示名称，用于在页面和日志中区分同一服务商的多个账号。</summary>
+        [JsonPropertyOrder(-1)]
+        public string Name { get; set; } = string.Empty;
+
+        public string? ApiToken { get; set; }
+        public string? SecretId { get; set; }
+        public string? SecretKey { get; set; }
+        public string? AccessKeyId { get; set; }
+        public string? AccessKeySecret { get; set; }
+
+        /// <summary>该账号下的域名；选择了名次的域名才会被更新。</summary>
         [JsonPropertyOrder(100)]
         public List<DomainEntry> Domains { get; set; } = new();
-    }
-
-    internal sealed class CloudflareSettings : DnsProviderSettings
-    {
-        public string ApiToken { get; set; } = string.Empty;
-    }
-
-    internal sealed class TencentCloudSettings : DnsProviderSettings
-    {
-        public string SecretId { get; set; } = string.Empty;
-        public string SecretKey { get; set; } = string.Empty;
-    }
-
-    internal sealed class AlibabaCloudSettings : DnsProviderSettings
-    {
-        public string AccessKeyId { get; set; } = string.Empty;
-        public string AccessKeySecret { get; set; } = string.Empty;
     }
 
     internal sealed class DomainEntry
     {
         public string Name { get; set; } = string.Empty;
 
-        /// <summary>使用第几名的优选 IP 更新（1 起），为空表示未排名、不更新。</summary>
+        /// <summary>使用第几名的优选 IP 更新（1 起），为空表示暂停更新。</summary>
         public int? Rank { get; set; }
     }
 
@@ -177,8 +189,13 @@ namespace CloudflareFastCDN.Settings
         public string SettingsFile { get; set; } = string.Empty;
         public List<StartupItem> Startup { get; set; } = new();
         public int MaxRank { get; set; }
+
+        /// <summary>当前可选的最高名次：<see cref="MaxRank"/> 与每轮候选 IP 数中的较小者。</summary>
+        public int RankLimit { get; set; }
+
         public List<SettingsGroup> Groups { get; set; } = new();
-        public List<DomainItem> Domains { get; set; } = new();
+        public List<DnsProviderInfo> Providers { get; set; } = new();
+        public List<DnsAccountItem> Accounts { get; set; } = new();
     }
 
     internal sealed class StartupItem
@@ -191,12 +208,38 @@ namespace CloudflareFastCDN.Settings
     {
         public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
-        /// <summary>fields / provider / ranking</summary>
-        public string Kind { get; set; } = "fields";
-        /// <summary>Kind 为 provider 时对应的服务商标识。</summary>
-        public string? Provider { get; set; }
         public string? Description { get; set; }
         public List<SettingItem> Items { get; set; } = new();
+    }
+
+    /// <summary>可添加的 DNS 服务商及其需要的凭证。</summary>
+    internal sealed class DnsProviderInfo
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        /// <summary>获取凭证的说明。</summary>
+        public string Description { get; set; } = string.Empty;
+        public List<DnsCredentialItem> Fields { get; set; } = new();
+    }
+
+    internal sealed class DnsCredentialItem
+    {
+        public string Key { get; set; } = string.Empty;
+        public string Label { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        /// <summary>账号中是否已填写；凭证本身不会返回给页面。</summary>
+        public bool IsSet { get; set; }
+        /// <summary>已填写时的脱敏提示，例如密钥前缀。</summary>
+        public string? Hint { get; set; }
+    }
+
+    internal sealed class DnsAccountItem
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Provider { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public List<DnsCredentialItem> Credentials { get; set; } = new();
+        public List<DomainItem> Domains { get; set; } = new();
     }
 
     internal sealed class SettingItem
@@ -218,7 +261,6 @@ namespace CloudflareFastCDN.Settings
 
     internal sealed class DomainItem
     {
-        public string Provider { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public int? Rank { get; set; }
     }
@@ -227,7 +269,19 @@ namespace CloudflareFastCDN.Settings
     {
         public Dictionary<string, string?> Values { get; set; } = new();
 
-        /// <summary>完整的域名列表（含排名）；为空表示域名没有变化。</summary>
+        /// <summary>完整的 DNS 账号列表（含域名与名次）；为空表示 DNS 配置没有变化。</summary>
+        public List<DnsAccountUpdate>? Accounts { get; set; }
+    }
+
+    internal sealed class DnsAccountUpdate
+    {
+        /// <summary>已有账号的标识；新添加的账号为空，由服务端分配。</summary>
+        public string? Id { get; set; }
+        public string Provider { get; set; } = string.Empty;
+        /// <summary>为空时使用服务商名称。</summary>
+        public string? Name { get; set; }
+        /// <summary>需要修改的凭证；未包含（或为 null）的凭证保持不变，空字符串表示清除。</summary>
+        public Dictionary<string, string?>? Credentials { get; set; }
         public List<DomainItem>? Domains { get; set; }
     }
 

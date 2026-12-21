@@ -510,7 +510,10 @@ namespace CloudflareFastCDN.Web
     internal sealed class DomainGroupInfo
     {
         public int Rank { get; set; }
+        /// <summary>DNS 账号名称。</summary>
         public string Provider { get; set; } = string.Empty;
+        /// <summary>账号所属服务商的名称，例如 Cloudflare。</summary>
+        public string ProviderType { get; set; } = string.Empty;
         public List<string> Domains { get; set; } = new();
     }
 }

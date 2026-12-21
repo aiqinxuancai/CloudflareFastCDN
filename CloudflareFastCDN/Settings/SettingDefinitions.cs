@@ -16,14 +16,7 @@ namespace CloudflareFastCDN.Settings
         Host
     }
 
-    internal enum SettingGroupKind
-    {
-        Fields,
-        Provider,
-        Ranking
-    }
-
-    internal sealed record SettingGroupDefinition(string Id, string Name, SettingGroupKind Kind, string? Description = null);
+    internal sealed record SettingGroupDefinition(string Id, string Name, string? Description = null);
 
     /// <summary>
     /// 一个可在 Web 页面编辑的标量设置。Key 与配置文件中的 JSON 路径一致，便于对照手工编辑。
@@ -61,93 +54,78 @@ namespace CloudflareFastCDN.Settings
 
         public const int MaxHttpCandidateCount = 30;
 
-        public const string GroupCloudflare = "cloudflare";
-        public const string GroupTencentCloud = "tencentCloud";
-        public const string GroupAlibabaCloud = "alibabaCloud";
-        public const string GroupRanking = "ranking";
         public const string GroupSelection = "selection";
+        public const string GroupPing = "ping";
+        public const string GroupSubnetCache = "subnetCache";
         public const string GroupHttp = "http";
         public const string GroupRevalidation = "revalidation";
         public const string GroupSchedule = "schedule";
         public const string GroupWeb = "web";
 
+        // DNS 账号与域名在「DNS 解析」页面单独管理，不属于这里的设置分组
         public static IReadOnlyList<SettingGroupDefinition> Groups { get; } = new List<SettingGroupDefinition>
         {
-            new(GroupCloudflare, "Cloudflare", SettingGroupKind.Provider),
-            new(GroupTencentCloud, "腾讯云 DNSPod", SettingGroupKind.Provider),
-            new(GroupAlibabaCloud, "阿里云解析", SettingGroupKind.Provider),
-            new(GroupRanking, "更新排名", SettingGroupKind.Ranking,
-                $"每轮优选后，放在 TopN 的域名会更新为第 N 名的 IP；任意服务商的域名都可以放到任意名次（最多 Top{MaxRank}，且不超过每轮候选 IP 数），未排名的域名不会被更新。"),
-            new(GroupSelection, "优选参数", SettingGroupKind.Fields),
-            new(GroupHttp, "HTTP 检测", SettingGroupKind.Fields),
-            new(GroupRevalidation, "复检参数", SettingGroupKind.Fields,
+            new(GroupSelection, "优选参数", "每轮全量优选的规模与排序方式。"),
+            new(GroupPing, "Ping 筛选", "两轮 ICMP Ping 从抽样 IP 中筛出低延迟、无丢包的候选。"),
+            new(GroupSubnetCache, "子网缓存", "缓存历史优选结果所在的 /24 子网，每轮从中抽样验证；可在概览页手动添加或删除子网。"),
+            new(GroupHttp, "HTTP 检测", "候选 IP 最终 HTTP 验证与下载测速的参数。"),
+            new(GroupRevalidation, "复检参数",
                 "定时到期或手动点击「立即复检」时，对所有已分配 IP 进行 HTTP 复检的参数；任一 IP 复检失败或延迟超限时，仅为其对应的名次重新优选。"),
-            new(GroupSchedule, "运行策略", SettingGroupKind.Fields),
-            new(GroupWeb, "Web 管理", SettingGroupKind.Fields),
+            new(GroupSchedule, "运行策略"),
+            new(GroupWeb, "Web 管理"),
         };
 
         public static IReadOnlyList<SettingDefinition> All { get; } = new List<SettingDefinition>
         {
-            Secret("dns.cloudflare.apiToken", GroupCloudflare, "API Token", "需要具有 DNS 编辑权限",
-                s => s.Dns.Cloudflare.ApiToken, (s, v) => s.Dns.Cloudflare.ApiToken = v, "CLOUDFLARE_KEY"),
-
-            Secret("dns.tencentCloud.secretId", GroupTencentCloud, "SecretId", "腾讯云 API 密钥 SecretId",
-                s => s.Dns.TencentCloud.SecretId, (s, v) => s.Dns.TencentCloud.SecretId = v, "TENCENTCLOUD_SECRET_ID"),
-            Secret("dns.tencentCloud.secretKey", GroupTencentCloud, "SecretKey", "腾讯云 API 密钥 SecretKey",
-                s => s.Dns.TencentCloud.SecretKey, (s, v) => s.Dns.TencentCloud.SecretKey = v, "TENCENTCLOUD_SECRET_KEY"),
-
-            Secret("dns.alibabaCloud.accessKeyId", GroupAlibabaCloud, "AccessKey ID", "阿里云 API AccessKey ID",
-                s => s.Dns.AlibabaCloud.AccessKeyId, (s, v) => s.Dns.AlibabaCloud.AccessKeyId = v, "ALIBABACLOUD_ACCESS_KEY_ID"),
-            Secret("dns.alibabaCloud.accessKeySecret", GroupAlibabaCloud, "AccessKey Secret", "阿里云 API AccessKey Secret",
-                s => s.Dns.AlibabaCloud.AccessKeySecret, (s, v) => s.Dns.AlibabaCloud.AccessKeySecret = v, "ALIBABACLOUD_ACCESS_KEY_SECRET"),
-
             Integer("selection.maxIps", GroupSelection, "每轮抽样 IP 数", 400, 1, 10000, "每轮全量优选从 Cloudflare 网段中最多抽样的 IP 数量",
                 s => s.Selection.MaxIps, (s, v) => s.Selection.MaxIps = v, "MAX_IPS"),
             Integer("selection.httpCandidateCount", GroupSelection, "每轮候选 IP 数", 10, 1, MaxHttpCandidateCount,
-                "每轮选出进入最终 HTTP 验证的 IP 数量（ICMP 筛选结果与子网缓存合计），通过验证的 IP 依次排出 Top 名次；不能小于更新排名中使用的最高名次。每个候选约需 1 分钟验证，数量越多单轮耗时越长",
+                "每轮选出进入最终 HTTP 验证的 IP 数量（ICMP 筛选结果与子网缓存合计），通过验证的 IP 依次排出 Top 名次，也决定了域名最多能选到第几名；不能小于域名已使用的最高名次。每个候选约需 1 分钟验证，数量越多单轮耗时越长",
                 s => s.Selection.HttpCandidateCount, (s, v) => s.Selection.HttpCandidateCount = v),
-            Integer("selection.cachedCandidateCount", GroupSelection, "子网缓存 IP 数", 3, 0, MaxHttpCandidateCount,
-                "每轮从历史优选结果的 /24 子网缓存中取出验证的 IP 数量，通过 TCP Ping 的直接进入最终验证并占用候选名额；不能大于每轮候选 IP 数和子网缓存上限，0 表示不从缓存取 IP",
-                s => s.Selection.CachedCandidateCount, (s, v) => s.Selection.CachedCandidateCount = v),
-            Integer("selection.maxCachedSubnets", GroupSelection, "子网缓存上限", SubnetCache.MaxSubnets, 1, 100,
-                "最多保存的历史优选 /24 子网数量；手动添加的子网不会因缓存已满被挤出",
-                s => s.Selection.MaxCachedSubnets, (s, v) => s.Selection.MaxCachedSubnets = v),
-            Integer("selection.subnetProbePingCount", GroupSelection, "子网缓存 TCP Ping 次数", 2, 1, 10,
-                "子网缓存阶段对每个抽样 IP 发起的 TCP Ping 次数",
-                s => s.Selection.SubnetProbePingCount, (s, v) => s.Selection.SubnetProbePingCount = v),
-            Integer("selection.subnetEvictThreshold", GroupSelection, "子网缓存淘汰失败次数", SubnetCache.EvictThreshold, 1, 20,
-                "缓存中的子网连续多少次探测失败（TCP Ping、HTTP 验证或复检异常）后自动移除",
-                s => s.Selection.SubnetEvictThreshold, (s, v) => s.Selection.SubnetEvictThreshold = v),
-            Integer("selection.subnetMaxIdleRuns", GroupSelection, "子网缓存未选中淘汰轮数", SubnetCache.DefaultMaxIdleRuns, 0, 100,
-                "自动缓存的子网连续多少轮优选未被选中后自动移除，避免长期占坑；0 表示不限制（手动子网不受影响）",
-                s => s.Selection.SubnetMaxIdleRuns, (s, v) => s.Selection.SubnetMaxIdleRuns = v),
-            Integer("selection.pingThreads", GroupSelection, "Ping 并发数", 8, 1, 256, "ICMP / TCP Ping 的并发线程数",
-                s => s.Selection.PingThreads, (s, v) => s.Selection.PingThreads = v, "PING_THREADS"),
-            Integer("selection.pingIntervalMs", GroupSelection, "Ping 间隔（毫秒）", 150, 1, 10000, "同一 IP 两次 ICMP Ping 之间的间隔",
-                s => s.Selection.PingIntervalMs, (s, v) => s.Selection.PingIntervalMs = v, "PING_INTERVAL_MS"),
-            Integer("selection.pingTimeoutMs", GroupSelection, "Ping 超时（毫秒）", 1000, 100, 10000, "单次 ICMP / TCP Ping 的超时时间",
-                s => s.Selection.PingTimeoutMs, (s, v) => s.Selection.PingTimeoutMs = v),
-            Integer("selection.tcpPingPort", GroupSelection, "TCP Ping 端口", 443, 1, 65535, "子网缓存阶段进行 TCP Ping 探测的目标端口",
-                s => s.Selection.TcpPingPort, (s, v) => s.Selection.TcpPingPort = v),
-            Integer("selection.firstRoundPingCount", GroupSelection, "第 1 轮 Ping 次数", 4, 1, 20,
-                "第 1 轮全量 ICMP Ping 对每个抽样 IP 发送的探测次数",
-                s => s.Selection.FirstRoundPingCount, (s, v) => s.Selection.FirstRoundPingCount = v),
-            Integer("selection.firstRoundMaxPacketLoss", GroupSelection, "第 1 轮最大允许丢包", 0, 0, 19,
-                "第 1 轮 ICMP Ping 允许的最大丢包次数，须小于第 1 轮 Ping 次数",
-                s => s.Selection.FirstRoundMaxPacketLoss, (s, v) => s.Selection.FirstRoundMaxPacketLoss = v),
-            Integer("selection.secondRoundCandidatePercent", GroupSelection, "第 2 轮候选比例（%）", 25, 1, 100,
-                "第 2 轮 ICMP Ping 选取本轮抽样总数的前百分之多少（向上取整）",
-                s => s.Selection.SecondRoundCandidatePercent, (s, v) => s.Selection.SecondRoundCandidatePercent = v),
-            Integer("selection.secondRoundPingCount", GroupSelection, "第 2 轮 Ping 次数", 5, 1, 20,
-                "第 2 轮 ICMP Ping 对每个入围 IP 发送的探测次数",
-                s => s.Selection.SecondRoundPingCount, (s, v) => s.Selection.SecondRoundPingCount = v),
-            Integer("selection.secondRoundMaxPacketLoss", GroupSelection, "第 2 轮最大允许丢包", 0, 0, 19,
-                "第 2 轮 ICMP Ping 允许的最大丢包次数，须小于第 2 轮 Ping 次数",
-                s => s.Selection.SecondRoundMaxPacketLoss, (s, v) => s.Selection.SecondRoundMaxPacketLoss = v),
             Boolean("selection.bandwidthPriority", GroupSelection, "带宽优先", "开启后下载 /speedtest 测速并按带宽排序，测速失败自动回退为延迟优先",
                 s => s.Selection.BandwidthPriority, (s, v) => s.Selection.BandwidthPriority = v, "BANDWIDTH_PRIORITY"),
             Boolean("selection.updateIpList", GroupSelection, "启动时更新 IP 段", "启动时从 Cloudflare 官方更新 IPv4 网段列表",
                 s => s.Selection.UpdateIpList, (s, v) => s.Selection.UpdateIpList = v, "UPDATE_IP_LIST", restartRequired: true),
+
+            Integer("selection.pingThreads", GroupPing, "Ping 并发数", 8, 1, 256, "ICMP / TCP Ping 的并发线程数",
+                s => s.Selection.PingThreads, (s, v) => s.Selection.PingThreads = v, "PING_THREADS"),
+            Integer("selection.pingIntervalMs", GroupPing, "Ping 间隔（毫秒）", 150, 1, 10000, "同一 IP 两次 ICMP Ping 之间的间隔",
+                s => s.Selection.PingIntervalMs, (s, v) => s.Selection.PingIntervalMs = v, "PING_INTERVAL_MS"),
+            Integer("selection.pingTimeoutMs", GroupPing, "Ping 超时（毫秒）", 1000, 100, 10000, "单次 ICMP / TCP Ping 的超时时间",
+                s => s.Selection.PingTimeoutMs, (s, v) => s.Selection.PingTimeoutMs = v),
+            Integer("selection.firstRoundPingCount", GroupPing, "第 1 轮 Ping 次数", 4, 1, 20,
+                "第 1 轮全量 ICMP Ping 对每个抽样 IP 发送的探测次数",
+                s => s.Selection.FirstRoundPingCount, (s, v) => s.Selection.FirstRoundPingCount = v),
+            Integer("selection.firstRoundMaxPacketLoss", GroupPing, "第 1 轮最大允许丢包", 0, 0, 19,
+                "第 1 轮 ICMP Ping 允许的最大丢包次数，须小于第 1 轮 Ping 次数",
+                s => s.Selection.FirstRoundMaxPacketLoss, (s, v) => s.Selection.FirstRoundMaxPacketLoss = v),
+            Integer("selection.secondRoundCandidatePercent", GroupPing, "第 2 轮候选比例（%）", 25, 1, 100,
+                "第 2 轮 ICMP Ping 选取本轮抽样总数的前百分之多少（向上取整）",
+                s => s.Selection.SecondRoundCandidatePercent, (s, v) => s.Selection.SecondRoundCandidatePercent = v),
+            Integer("selection.secondRoundPingCount", GroupPing, "第 2 轮 Ping 次数", 5, 1, 20,
+                "第 2 轮 ICMP Ping 对每个入围 IP 发送的探测次数",
+                s => s.Selection.SecondRoundPingCount, (s, v) => s.Selection.SecondRoundPingCount = v),
+            Integer("selection.secondRoundMaxPacketLoss", GroupPing, "第 2 轮最大允许丢包", 0, 0, 19,
+                "第 2 轮 ICMP Ping 允许的最大丢包次数，须小于第 2 轮 Ping 次数",
+                s => s.Selection.SecondRoundMaxPacketLoss, (s, v) => s.Selection.SecondRoundMaxPacketLoss = v),
+
+            Integer("selection.cachedCandidateCount", GroupSubnetCache, "每轮抽取 IP 数", 3, 0, MaxHttpCandidateCount,
+                "每轮从子网缓存中取出验证的 IP 数量，通过 TCP Ping 的直接进入最终验证并占用候选名额；不能大于每轮候选 IP 数和子网缓存上限，0 表示不从缓存取 IP",
+                s => s.Selection.CachedCandidateCount, (s, v) => s.Selection.CachedCandidateCount = v),
+            Integer("selection.maxCachedSubnets", GroupSubnetCache, "子网缓存上限", SubnetCache.MaxSubnets, 1, 100,
+                "最多保存的历史优选 /24 子网数量；手动添加的子网不会因缓存已满被挤出",
+                s => s.Selection.MaxCachedSubnets, (s, v) => s.Selection.MaxCachedSubnets = v),
+            Integer("selection.subnetProbePingCount", GroupSubnetCache, "TCP Ping 次数", 2, 1, 10,
+                "子网缓存阶段对每个抽样 IP 发起的 TCP Ping 次数",
+                s => s.Selection.SubnetProbePingCount, (s, v) => s.Selection.SubnetProbePingCount = v),
+            Integer("selection.tcpPingPort", GroupSubnetCache, "TCP Ping 端口", 443, 1, 65535, "子网缓存阶段进行 TCP Ping 探测的目标端口",
+                s => s.Selection.TcpPingPort, (s, v) => s.Selection.TcpPingPort = v),
+            Integer("selection.subnetEvictThreshold", GroupSubnetCache, "失败淘汰次数", SubnetCache.EvictThreshold, 1, 20,
+                "缓存中的子网连续多少次探测失败（TCP Ping、HTTP 验证或复检异常）后自动移除",
+                s => s.Selection.SubnetEvictThreshold, (s, v) => s.Selection.SubnetEvictThreshold = v),
+            Integer("selection.subnetMaxIdleRuns", GroupSubnetCache, "未选中淘汰轮数", SubnetCache.DefaultMaxIdleRuns, 0, 100,
+                "自动缓存的子网连续多少轮优选未被选中后自动移除，避免长期占坑；0 表示不限制（手动子网不受影响）",
+                s => s.Selection.SubnetMaxIdleRuns, (s, v) => s.Selection.SubnetMaxIdleRuns = v),
 
             new()
             {
@@ -326,27 +304,51 @@ namespace CloudflareFastCDN.Settings
         }
     }
 
+    /// <summary>DNS 账号的一项凭证，对应 <see cref="DnsAccount"/> 中的同名属性。</summary>
+    internal sealed class DnsCredentialField
+    {
+        /// <summary>配置文件与接口中使用的属性名，例如 apiToken。</summary>
+        public required string Key { get; init; }
+        public required string Label { get; init; }
+        public required string Description { get; init; }
+
+        /// <summary>旧版环境变量 / 命令行参数中使用的名称，仅用于一次性迁移。</summary>
+        public required string LegacyKey { get; init; }
+
+        public required Func<DnsAccount, string?> Get { get; init; }
+        public required Action<DnsAccount, string?> Set { get; init; }
+    }
+
     /// <summary>
-    /// 支持的 DNS 服务商。服务商的凭证是 <see cref="SettingDefinitions.All"/> 中同一分组的设置项，域名单独维护。
+    /// 支持的 DNS 服务商。每个服务商可以添加多个 <see cref="DnsAccount"/>，各自维护凭证和域名。
     /// </summary>
     internal sealed class DnsProviderDefinition
     {
-        /// <summary>服务商标识，同时用于日志、DNS 更新记录和配置接口。</summary>
+        /// <summary>服务商标识，即配置文件中账号的 provider 值。</summary>
         public required string Id { get; init; }
-        public required string GroupId { get; init; }
         public required string DisplayName { get; init; }
-        public required string MissingCredentialsMessage { get; init; }
+
+        /// <summary>获取凭证的说明，显示在添加账号的对话框中。</summary>
+        public required string Description { get; init; }
+
+        public required IReadOnlyList<DnsCredentialField> CredentialFields { get; init; }
 
         /// <summary>旧版按名次拆分的域名变量，下标为名次 - 1，每个名次可有多个别名。</summary>
         public required IReadOnlyList<string[]> LegacyDomainKeys { get; init; }
 
-        public required Func<AppSettings, DnsProviderSettings> Settings { get; init; }
+        /// <summary>第 2 版配置文件中该服务商的固定分节，仅用于迁移。</summary>
+        public required Func<DnsSettings, DnsAccount?> GetLegacySection { get; init; }
+        public required Action<DnsSettings> ClearLegacySection { get; init; }
+
+        /// <summary>使用凭证完整的账号创建 DNS 记录更新器。</summary>
+        public required Func<DnsAccount, IDnsRecordManager> CreateManager { get; init; }
+
+        public IEnumerable<DnsCredentialField> MissingCredentials(DnsAccount account) =>
+            CredentialFields.Where(field => string.IsNullOrWhiteSpace(field.Get(account)));
 
         /// <summary>凭证不完整时返回 null。</summary>
-        public required Func<AppSettings, IDnsRecordManager?> TryCreateManager { get; init; }
-
-        public IEnumerable<SettingDefinition> CredentialDefinitions =>
-            SettingDefinitions.All.Where(definition => definition.Group == GroupId);
+        public IDnsRecordManager? TryCreateManager(DnsAccount account) =>
+            MissingCredentials(account).Any() ? null : CreateManager(account);
     }
 
     internal static class DnsProviders
@@ -355,76 +357,108 @@ namespace CloudflareFastCDN.Settings
         {
             new()
             {
-                Id = "Cloudflare",
-                GroupId = SettingDefinitions.GroupCloudflare,
+                Id = "cloudflare",
                 DisplayName = "Cloudflare",
-                MissingCredentialsMessage = "Cloudflare 的域名已设置更新排名，但缺少 API Token",
+                Description = "在 Cloudflare 控制台「我的个人资料 → API 令牌」中创建，需要「区域 · DNS · 编辑」权限。",
+                CredentialFields = new[]
+                {
+                    Credential("apiToken", "API Token", "具有 DNS 编辑权限的 API 令牌", "CLOUDFLARE_KEY",
+                        account => account.ApiToken, (account, value) => account.ApiToken = value)
+                },
                 LegacyDomainKeys = new[]
                 {
                     new[] { "CLOUDFLARE_DOMAINS", "DOMAINS" },
                     new[] { "CLOUDFLARE_DOMAINS2", "DOMAINS2" },
                     new[] { "CLOUDFLARE_DOMAINS3", "DOMAINS3" }
                 },
-                Settings = s => s.Dns.Cloudflare,
-                TryCreateManager = s => string.IsNullOrWhiteSpace(s.Dns.Cloudflare.ApiToken)
-                    ? null
-                    : new CloudflareAPIManager(s.Dns.Cloudflare.ApiToken)
+                GetLegacySection = dns => dns.Cloudflare,
+                ClearLegacySection = dns => dns.Cloudflare = null,
+                CreateManager = account => new CloudflareAPIManager(account.ApiToken!)
             },
             new()
             {
-                Id = "TencentCloud",
-                GroupId = SettingDefinitions.GroupTencentCloud,
+                Id = "tencentCloud",
                 DisplayName = "腾讯云 DNSPod",
-                MissingCredentialsMessage = "腾讯云 DNSPod 的域名已设置更新排名，但缺少 SecretId 或 SecretKey",
+                Description = "在腾讯云控制台「访问管理 → API 密钥管理」中创建，建议使用只授权了 DNSPod 的子用户密钥。",
+                CredentialFields = new[]
+                {
+                    Credential("secretId", "SecretId", "腾讯云 API 密钥的 SecretId", "TENCENTCLOUD_SECRET_ID",
+                        account => account.SecretId, (account, value) => account.SecretId = value),
+                    Credential("secretKey", "SecretKey", "腾讯云 API 密钥的 SecretKey", "TENCENTCLOUD_SECRET_KEY",
+                        account => account.SecretKey, (account, value) => account.SecretKey = value)
+                },
                 LegacyDomainKeys = new[]
                 {
                     new[] { "TENCENTCLOUD_DOMAINS" },
                     new[] { "TENCENTCLOUD_DOMAINS2" },
                     new[] { "TENCENTCLOUD_DOMAINS3" }
                 },
-                Settings = s => s.Dns.TencentCloud,
-                TryCreateManager = s => string.IsNullOrWhiteSpace(s.Dns.TencentCloud.SecretId) || string.IsNullOrWhiteSpace(s.Dns.TencentCloud.SecretKey)
-                    ? null
-                    : new TencentCloudDnsManager(s.Dns.TencentCloud.SecretId, s.Dns.TencentCloud.SecretKey)
+                GetLegacySection = dns => dns.TencentCloud,
+                ClearLegacySection = dns => dns.TencentCloud = null,
+                CreateManager = account => new TencentCloudDnsManager(account.SecretId!, account.SecretKey!)
             },
             new()
             {
-                Id = "AlibabaCloud",
-                GroupId = SettingDefinitions.GroupAlibabaCloud,
+                Id = "alibabaCloud",
                 DisplayName = "阿里云解析",
-                MissingCredentialsMessage = "阿里云解析的域名已设置更新排名，但缺少 AccessKey ID 或 AccessKey Secret",
+                Description = "在阿里云控制台「AccessKey 管理」中创建，建议使用只授权了云解析 DNS 的 RAM 用户。",
+                CredentialFields = new[]
+                {
+                    Credential("accessKeyId", "AccessKey ID", "阿里云 AccessKey ID", "ALIBABACLOUD_ACCESS_KEY_ID",
+                        account => account.AccessKeyId, (account, value) => account.AccessKeyId = value),
+                    Credential("accessKeySecret", "AccessKey Secret", "阿里云 AccessKey Secret", "ALIBABACLOUD_ACCESS_KEY_SECRET",
+                        account => account.AccessKeySecret, (account, value) => account.AccessKeySecret = value)
+                },
                 LegacyDomainKeys = new[]
                 {
                     new[] { "ALIBABACLOUD_DOMAINS" },
                     new[] { "ALIBABACLOUD_DOMAINS2" },
                     new[] { "ALIBABACLOUD_DOMAINS3" }
                 },
-                Settings = s => s.Dns.AlibabaCloud,
-                TryCreateManager = s => string.IsNullOrWhiteSpace(s.Dns.AlibabaCloud.AccessKeyId) || string.IsNullOrWhiteSpace(s.Dns.AlibabaCloud.AccessKeySecret)
-                    ? null
-                    : new AlibabaCloudDnsManager(s.Dns.AlibabaCloud.AccessKeyId, s.Dns.AlibabaCloud.AccessKeySecret)
+                GetLegacySection = dns => dns.AlibabaCloud,
+                ClearLegacySection = dns => dns.AlibabaCloud = null,
+                CreateManager = account => new AlibabaCloudDnsManager(account.AccessKeyId!, account.AccessKeySecret!)
             }
         };
 
-        public static DnsProviderDefinition? Find(string id)
+        public static DnsProviderDefinition? Find(string? id)
         {
-            return All.FirstOrDefault(provider => provider.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+            return All.FirstOrDefault(provider => provider.Id.Equals(id?.Trim(), StringComparison.OrdinalIgnoreCase));
         }
 
         /// <summary>
-        /// 需要维护的域名及其名次，按名次、服务商、添加顺序排列。
+        /// 需要维护的域名及其名次，按名次、账号、添加顺序排列。
         /// </summary>
         public static List<DnsTarget> GetTargets(AppSettings settings)
         {
-            return All
-                .SelectMany((provider, providerIndex) => provider.Settings(settings).Domains
-                    .Select((domain, domainIndex) => (provider, providerIndex, domain, domainIndex)))
+            return settings.Dns.Accounts
+                .SelectMany((account, accountIndex) => account.Domains
+                    .Select((domain, domainIndex) => (account, accountIndex, domain, domainIndex)))
                 .Where(item => item.domain.Rank.HasValue)
                 .OrderBy(item => item.domain.Rank)
-                .ThenBy(item => item.providerIndex)
+                .ThenBy(item => item.accountIndex)
                 .ThenBy(item => item.domainIndex)
-                .Select(item => new DnsTarget(item.provider.Id, item.domain.Name, item.domain.Rank!.Value))
+                .Select(item => new DnsTarget(item.account.Id, item.domain.Name, item.domain.Rank!.Value))
                 .ToList();
+        }
+
+        /// <summary>返回同一服务商中第一个未被占用的账号标识，例如 cloudflare-2。</summary>
+        public static string NextAccountId(string providerId, ISet<string> usedIds)
+        {
+            for (var index = 1; ; index++)
+            {
+                var id = $"{providerId}-{index}";
+                if (usedIds.Add(id))
+                {
+                    return id;
+                }
+            }
+        }
+
+        private static DnsCredentialField Credential(string key, string label, string description, string legacyKey,
+            Func<DnsAccount, string?> get, Action<DnsAccount, string?> set)
+        {
+            return new DnsCredentialField { Key = key, Label = label, Description = description, LegacyKey = legacyKey, Get = get, Set = set };
         }
     }
 }

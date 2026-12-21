@@ -39,7 +39,7 @@ namespace CloudflareFastCDN.Web
                 var phase = DashboardState.CurrentPhase;
                 if (phase == DashboardPhase.NotConfigured)
                 {
-                    return new ActionResponse(false, "尚未完成DNS配置，请先在设置页面填写DNS服务商凭证、添加域名并设置更新排名");
+                    return new ActionResponse(false, "尚未完成DNS配置，请先在「DNS 解析」页面添加 DNS 账号和需要更新的域名");
                 }
 
                 if (phase == DashboardPhase.Selecting)
@@ -67,7 +67,7 @@ namespace CloudflareFastCDN.Web
                 var phase = DashboardState.CurrentPhase;
                 if (phase == DashboardPhase.NotConfigured)
                 {
-                    return new ActionResponse(false, "尚未完成DNS配置，请先在设置页面填写DNS服务商凭证、添加域名并设置更新排名");
+                    return new ActionResponse(false, "尚未完成DNS配置，请先在「DNS 解析」页面添加 DNS 账号和需要更新的域名");
                 }
 
                 if (phase is DashboardPhase.Selecting or DashboardPhase.Revalidating)

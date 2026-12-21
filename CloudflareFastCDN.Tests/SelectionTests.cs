@@ -107,8 +107,8 @@ public sealed class SelectionTests : IDisposable
         }).Ok);
 
         var manager = new FakeDnsManager();
-        var top1 = new DnsTarget("Cloudflare", "top1.example.com", 1);
-        var top2 = new DnsTarget("Cloudflare", "top2.example.com", 2);
+        var top1 = new DnsTarget("cloudflare-1", "top1.example.com", 1);
+        var top2 = new DnsTarget("cloudflare-1", "top2.example.com", 2);
         var setup = new DnsSetup(Providers(manager), new[] { top1, top2 });
         var ip1 = IPAddress.Parse("172.64.52.241");
         var ip2 = IPAddress.Parse("172.64.52.122");
@@ -312,8 +312,8 @@ public sealed class SelectionTests : IDisposable
     public void SharedFailedIpIncludesEveryAffectedProviderAndRank()
     {
         var ip = IPAddress.Parse("192.0.2.1");
-        var cloudflareTarget = new DnsTarget("Cloudflare", "cf.example.com", 1);
-        var tencentTarget = new DnsTarget("TencentCloud", "tc.example.com", 3);
+        var cloudflareTarget = new DnsTarget("cloudflare-1", "cf.example.com", 1);
+        var tencentTarget = new DnsTarget("tencentCloud-1", "tc.example.com", 3);
         var selection = new SelectionResult(new[]
         {
             new AssignedIp(ip, TimeSpan.FromMilliseconds(100), 1, new[] { cloudflareTarget }),
@@ -331,8 +331,8 @@ public sealed class SelectionTests : IDisposable
     public async Task PartialDnsFailureRetainsOldAssignmentForFailedDomain(bool throwOnFailure)
     {
         var healthy = CreateAssigned(1);
-        var first = new DnsTarget("Cloudflare", "updated.example.com", 2);
-        var second = new DnsTarget("Cloudflare", "failed.example.com", 2);
+        var first = new DnsTarget("cloudflare-1", "updated.example.com", 2);
+        var second = new DnsTarget("cloudflare-1", "failed.example.com", 2);
         var failed = new AssignedIp(IPAddress.Parse("192.0.2.2"), TimeSpan.FromMilliseconds(125), 2, new[] { first, second });
         var selection = new SelectionResult(new[] { healthy, failed });
         var manager = new FakeDnsManager { FailedDomain = second.Domain, ThrowOnFailure = throwOnFailure };
@@ -369,7 +369,7 @@ public sealed class SelectionTests : IDisposable
     [Fact]
     public async Task FullSelectionStillUsesOriginalCandidateRank()
     {
-        var target = new DnsTarget("Cloudflare", "top3.example.com", 3);
+        var target = new DnsTarget("cloudflare-1", "top3.example.com", 3);
         var manager = new FakeDnsManager();
         var candidates = new[] { Candidate(10), Candidate(11), Candidate(12) };
         var updates = await Program.UpdateDnsAssignments(Providers(manager), new[] { target }, candidates, fullSelection: true);
@@ -381,7 +381,7 @@ public sealed class SelectionTests : IDisposable
     [Fact]
     public async Task FullSelectionSupportsRanksBeyondTop3()
     {
-        var targets = new[] { new DnsTarget("Cloudflare", "top1.example.com", 1), new DnsTarget("Cloudflare", "top6.example.com", 6) };
+        var targets = new[] { new DnsTarget("cloudflare-1", "top1.example.com", 1), new DnsTarget("cloudflare-1", "top6.example.com", 6) };
         var manager = new FakeDnsManager();
         var candidates = Enumerable.Range(10, 6).Select(Candidate).ToArray();
         var updates = await Program.UpdateDnsAssignments(Providers(manager), targets, candidates, fullSelection: true);
@@ -443,7 +443,7 @@ public sealed class SelectionTests : IDisposable
     [Fact]
     public async Task PartialSelectionFillsHighRanksWithNextAvailableCandidates()
     {
-        var targets = new[] { new DnsTarget("Cloudflare", "top4.example.com", 4), new DnsTarget("Cloudflare", "top8.example.com", 8) };
+        var targets = new[] { new DnsTarget("cloudflare-1", "top4.example.com", 4), new DnsTarget("cloudflare-1", "top8.example.com", 8) };
         var manager = new FakeDnsManager();
         var updates = await Program.UpdateDnsAssignments(Providers(manager), targets, new[] { Candidate(10), Candidate(11) });
 
@@ -486,14 +486,14 @@ public sealed class SelectionTests : IDisposable
 
     private static AssignedIp CreateAssigned(int rank, string? domain = null, int? ipSuffix = null) =>
         new(IPAddress.Parse($"192.0.2.{ipSuffix ?? rank}"), TimeSpan.FromMilliseconds(100), rank,
-            new[] { new DnsTarget("Cloudflare", domain ?? $"top{rank}.example.com", rank) });
+            new[] { new DnsTarget("cloudflare-1", domain ?? $"top{rank}.example.com", rank) });
 
     private static List<DnsTarget> GetTargets(SelectionResult selection) => selection.AssignedIps.SelectMany(item => item.Targets).ToList();
 
     private static PingData Candidate(int suffix) => new() { IP = IPAddress.Parse($"198.51.100.{suffix}"), Delay = TimeSpan.FromMilliseconds(80) };
 
     private static DnsUpdateProvider[] Providers(FakeDnsManager manager) =>
-        new[] { new DnsUpdateProvider("Cloudflare", manager) };
+        new[] { new DnsUpdateProvider("cloudflare-1", "Cloudflare", manager) };
 
     public void Dispose()
     {

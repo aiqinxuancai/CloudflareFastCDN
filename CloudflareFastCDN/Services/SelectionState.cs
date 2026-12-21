@@ -2,7 +2,8 @@ using System.Net;
 
 namespace CloudflareFastCDN.Services
 {
-    internal sealed record DnsTarget(string ProviderName, string Domain, int Rank);
+    /// <summary>一个需要维护的域名：所属 DNS 账号的标识、域名和使用的名次。</summary>
+    internal sealed record DnsTarget(string AccountId, string Domain, int Rank);
 
     internal sealed class AssignedIp
     {
