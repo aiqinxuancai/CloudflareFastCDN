@@ -136,7 +136,8 @@
 
 /* ---------- 基础 ---------- */
 * { box-sizing: border-box; }
-html { scroll-padding-top: 84px; }
+/* 始终预留滚动条位置：各页面高度不同，切换时滚动条出现或消失会让居中的内容左右跳动 */
+html { scroll-padding-top: 84px; scrollbar-gutter: stable; }
 body {
   margin: 0;
   background: var(--page);
