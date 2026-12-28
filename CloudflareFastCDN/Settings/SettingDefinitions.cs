@@ -67,7 +67,7 @@ namespace CloudflareFastCDN.Settings
         {
             new(GroupSelection, "优选参数", "每轮全量优选的规模与排序方式。"),
             new(GroupPing, "Ping 筛选", "两轮 ICMP Ping 从抽样 IP 中筛出低延迟、无丢包的候选。"),
-            new(GroupSubnetCache, "子网缓存", "缓存历史优选结果所在的 /24 子网，每轮从中抽样验证；可在概览页手动添加或删除子网。"),
+            new(GroupSubnetCache, "子网缓存", "每轮优选会缓存 Top1 所在的 /24 子网。添加或删除子网立即生效，下方抽样与淘汰参数需保存后生效。"),
             new(GroupHttp, "HTTP 检测", "候选 IP 最终 HTTP 验证与下载测速的参数。"),
             new(GroupRevalidation, "复检参数",
                 "定时到期或手动点击「立即复检」时，对所有已分配 IP 进行 HTTP 复检的参数；任一 IP 复检失败或延迟超限时，仅为其对应的名次重新优选。"),

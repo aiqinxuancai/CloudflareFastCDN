@@ -100,7 +100,7 @@ namespace CloudflareFastCDN.Web
                     return new QuickHttpProbeResponse
                     {
                         Ok = false,
-                        Message = "子网缓存为空，请先完成优选或在「子网缓存」中手动添加子网"
+                        Message = "子网缓存为空，请先完成优选或在「设置 → 子网缓存」中手动添加子网"
                     };
                 }
 

@@ -16,120 +16,122 @@
 /* ---------- 设计令牌 ---------- */
 :root {
   color-scheme: light;
-  --page: #f3f3f0;
-  --surface-1: #fcfcfb;
-  --surface-2: #f6f6f3;
-  --text-primary: #0b0b0b;
-  --text-secondary: #52514e;
-  --text-muted: #898781;
-  --grid: #e1e0d9;
-  --axis: #c3c2b7;
-  --border: rgba(11, 11, 11, 0.10);
-  --border-strong: rgba(11, 11, 11, 0.18);
-  --wash: rgba(11, 11, 11, 0.04);
-  --wash-strong: rgba(11, 11, 11, 0.07);
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --series-3: #1baf7a;
-  --series-4: #eda100;
+  --page: #f5f7fb;
+  --surface-1: #ffffff;
+  --surface-2: #f6f8fc;
+  --text-primary: #152035;
+  --text-secondary: #48576e;
+  --text-muted: #6b788e;
+  --grid: #e9edf4;
+  --axis: #ced6e2;
+  --border: rgba(28, 50, 86, 0.10);
+  --border-strong: rgba(28, 50, 86, 0.18);
+  --wash: rgba(28, 50, 86, 0.04);
+  --wash-strong: rgba(28, 50, 86, 0.07);
+  --series-1: #2563eb;
+  --series-2: #0fa690;
+  --series-3: #ed912e;
+  --series-4: #9167ed;
   --series-5: #e87ba4;
-  --series-6: #008300;
-  --series-7: #6250d6;
+  --series-6: #3585a1;
+  --series-7: #ad7747;
   --series-8: #e34948;
-  --accent: #2a78d6;
-  --accent-hover: #256abf;
+  --accent: #2563eb;
+  --accent-hover: #1c53cf;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(42, 120, 214, 0.10);
-  --meter-track: #cde2fb;
-  --good: #0ca30c;
-  --good-text: #006300;
-  --good-soft: rgba(12, 163, 12, 0.09);
+  --accent-soft: rgba(37, 99, 235, 0.10);
+  --good: #0aa479;
+  --good-text: #047858;
+  --good-soft: rgba(0, 164, 119, 0.09);
   --critical: #d03b3b;
   --critical-text: #b83232;
   --critical-soft: rgba(208, 59, 59, 0.09);
   --warning: #fab219;
   --warning-text: #7a5000;
   --warning-soft: rgba(250, 178, 25, 0.16);
-  --header-bg: rgba(252, 252, 251, 0.82);
-  --shadow-sm: 0 1px 2px rgba(11, 11, 11, 0.04), 0 1px 1px rgba(11, 11, 11, 0.02);
-  --shadow-md: 0 12px 32px rgba(11, 11, 11, 0.10), 0 2px 6px rgba(11, 11, 11, 0.05);
-  --radius-lg: 14px;
+  --header-bg: rgba(255, 255, 255, 0.93);
+  --shadow-sm: 0 1px 2px rgba(28, 50, 86, 0.04), 0 1px 1px rgba(28, 50, 86, 0.02);
+  --shadow-md: 0 12px 32px rgba(28, 50, 86, 0.10), 0 2px 6px rgba(28, 50, 86, 0.05);
+  --radius-lg: 16px;
   --radius: 10px;
-  --radius-sm: 7px;
+  --radius-sm: 8px;
+  --content-width: 1280px;
   --font: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
     color-scheme: dark;
-    --page: #0d0d0d;
-    --surface-1: #1a1a19;
-    --surface-2: #141413;
-    --text-primary: #f0efec;
-    --text-secondary: #c3c2b7;
-    --text-muted: #898781;
-    --grid: #2c2c2a;
-    --axis: #383835;
+    --page: #0d1320;
+    --surface-1: #151e2f;
+    --surface-2: #101827;
+    --text-primary: #edf2fc;
+    --text-secondary: #becade;
+    --text-muted: #94a4bf;
+    --grid: #253147;
+    --axis: #39475d;
     --border: rgba(255, 255, 255, 0.10);
     --border-strong: rgba(255, 255, 255, 0.18);
     --wash: rgba(255, 255, 255, 0.05);
     --wash-strong: rgba(255, 255, 255, 0.08);
-    --series-1: #3987e5;
-    --series-2: #d95926;
-    --series-3: #199e70;
-    --series-4: #c98500;
-    --series-5: #d55181;
-    --series-6: #008300;
-    --series-7: #9085e9;
+    --series-1: #72a5ff;
+    --series-2: #33ccaf;
+    --series-3: #f9b359;
+    --series-4: #b296f9;
+    --series-5: #f783ac;
+    --series-6: #64c3df;
+    --series-7: #e3bf91;
     --series-8: #e66767;
-    --accent: #3987e5;
-    --accent-hover: #5598e7;
-    --accent-soft: rgba(57, 135, 229, 0.16);
-    --meter-track: #104281;
-    --good-text: #0ca30c;
-    --good-soft: rgba(12, 163, 12, 0.15);
+    --accent: #72a5ff;
+    --accent-hover: #94baff;
+    --accent-soft: rgba(101, 151, 255, 0.16);
+    --accent-ink: #0a162b;
+    --good: #33cc9e;
+    --good-text: #47dab0;
+    --good-soft: rgba(21, 182, 136, 0.15);
     --critical-text: #e66767;
     --critical-soft: rgba(208, 59, 59, 0.16);
     --warning-text: #fab219;
     --warning-soft: rgba(250, 178, 25, 0.14);
-    --header-bg: rgba(20, 20, 19, 0.80);
+    --header-bg: rgba(21, 30, 47, 0.93);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
     --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4);
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #0d0d0d;
-  --surface-1: #1a1a19;
-  --surface-2: #141413;
-  --text-primary: #f0efec;
-  --text-secondary: #c3c2b7;
-  --text-muted: #898781;
-  --grid: #2c2c2a;
-  --axis: #383835;
+  --page: #0d1320;
+  --surface-1: #151e2f;
+  --surface-2: #101827;
+  --text-primary: #edf2fc;
+  --text-secondary: #becade;
+  --text-muted: #94a4bf;
+  --grid: #253147;
+  --axis: #39475d;
   --border: rgba(255, 255, 255, 0.10);
   --border-strong: rgba(255, 255, 255, 0.18);
   --wash: rgba(255, 255, 255, 0.05);
   --wash-strong: rgba(255, 255, 255, 0.08);
-  --series-1: #3987e5;
-  --series-2: #d95926;
-  --series-3: #199e70;
-  --series-4: #c98500;
-  --series-5: #d55181;
-  --series-6: #008300;
-  --series-7: #9085e9;
+  --series-1: #72a5ff;
+  --series-2: #33ccaf;
+  --series-3: #f9b359;
+  --series-4: #b296f9;
+  --series-5: #f783ac;
+  --series-6: #64c3df;
+  --series-7: #e3bf91;
   --series-8: #e66767;
-  --accent: #3987e5;
-  --accent-hover: #5598e7;
-  --accent-soft: rgba(57, 135, 229, 0.16);
-  --meter-track: #104281;
-  --good-text: #0ca30c;
-  --good-soft: rgba(12, 163, 12, 0.15);
+  --accent: #72a5ff;
+  --accent-hover: #94baff;
+  --accent-soft: rgba(101, 151, 255, 0.16);
+  --accent-ink: #0a162b;
+  --good: #33cc9e;
+  --good-text: #47dab0;
+  --good-soft: rgba(21, 182, 136, 0.15);
   --critical-text: #e66767;
   --critical-soft: rgba(208, 59, 59, 0.16);
   --warning-text: #fab219;
   --warning-soft: rgba(250, 178, 25, 0.14);
-  --header-bg: rgba(20, 20, 19, 0.80);
+  --header-bg: rgba(21, 30, 47, 0.93);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4);
 }
@@ -182,59 +184,81 @@ button { font: inherit; color: inherit; }
   border-bottom: 1px solid var(--border);
 }
 .topbar-inner {
-  max-width: 1440px; margin: 0 auto; padding: 10px 28px;
-  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+  max-width: var(--content-width); margin: 0 auto; padding: 0 32px;
+  display: flex; align-items: center; gap: 16px;
 }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
 .brand .logo {
-  width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center;
-  background: var(--accent); color: var(--accent-ink);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15), 0 2px 8px var(--accent-soft);
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+  background: linear-gradient(140deg, #479bff, #245aec 80%); color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.15), 0 3px 8px var(--accent-soft);
 }
-.brand .logo .i { width: 18px; height: 18px; stroke-width: 2; }
-.brand b { display: block; font-size: 15px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.2; }
-.brand small { display: block; font-size: 12px; color: var(--text-muted); line-height: 1.2; }
-.tabs { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--wash); }
+.brand .logo .i { width: 20px; height: 20px; stroke-width: 2; }
+.brand b { font-size: 17px; font-weight: 680; letter-spacing: -.025em; }
+.tabs { display: flex; gap: clamp(14px, 2vw, 32px); margin-left: clamp(10px, 3vw, 44px); }
 .tabs a {
-  display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 8px;
-  color: var(--text-secondary); text-decoration: none; font-weight: 500; transition: color .15s, background-color .15s;
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 66px; padding: 0 3px; white-space: nowrap; color: var(--text-secondary);
+  text-decoration: none; font-weight: 500; transition: color .15s;
 }
-.tabs a:hover { color: var(--text-primary); }
-.tabs a[aria-current="page"] { color: var(--text-primary); background: var(--surface-1); box-shadow: var(--shadow-sm), 0 0 0 1px var(--border); }
+.tabs a:hover, .tabs a[aria-current="page"] { color: var(--accent); }
+.tabs a[aria-current="page"] { font-weight: 600; }
+.tabs a[aria-current="page"]::after {
+  content: ""; position: absolute; inset: auto 0 -1px; background: currentColor; height: 3px; border-radius: 4px 4px 0 0;
+}
 .spacer { flex: 1; }
-.phase-pill {
-  display: inline-flex; align-items: center; gap: 8px; max-width: 420px;
-  height: 30px; padding: 0 12px; border-radius: 999px;
-  background: var(--surface-1); border: 1px solid var(--border);
-  color: var(--text-secondary); font-size: 13px;
-}
-.phase-pill > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uptime { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: var(--text-secondary); }
+.uptime:empty, .conn:not(:empty) ~ .uptime { display: none; }
+.uptime::before { content: ""; width: 7px; height: 7px; background: var(--good); border-radius: 50%; box-shadow: 0 0 0 4px var(--good-soft); }
+.uptime::after { content: ""; height: 18px; width: 1px; margin-left: 12px; background: var(--border); }
+#btnTheme .i { width: 18px; height: 18px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); flex: none; position: relative; }
-.busy .dot { background: var(--accent); }
-.busy .dot::after {
-  content: ""; position: absolute; inset: -4px; border-radius: 50%;
-  background: var(--accent); opacity: .35; animation: ping 1.6s cubic-bezier(0, 0, .2, 1) infinite;
-}
 .dot.idle { background: var(--good); }
 .dot.warn { background: var(--warning); }
-@keyframes ping { 0% { transform: scale(.5); opacity: .45; } 80%, 100% { transform: scale(1.6); opacity: 0; } }
 .conn { display: inline-flex; align-items: center; gap: 6px; color: var(--critical-text); font-size: 12px; }
 .conn:empty { display: none; }
-.actions { display: inline-flex; align-items: center; gap: 8px; }
+.actions { display: flex; gap: 10px; }
 
 /* ---------- 布局 ---------- */
-main { max-width: 1440px; margin: 0 auto; padding: 24px 28px 56px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+main { max-width: var(--content-width); margin: 0 auto; padding: 30px 32px 48px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
 .section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.section-head h2 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.005em; }
+.section-head h2, .dialog-head h2 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -.015em; }
 .section-head .sub { color: var(--text-muted); font-size: 13px; }
 .section-head .tools { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .card {
   background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm); padding: 18px 20px; min-width: 0;
+  box-shadow: 0 2px 6px rgba(20, 42, 72, .03); padding: 20px 22px; min-width: 0;
 }
 .card > .section-head { margin-bottom: 14px; }
-.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 20px; }
+.overview { display: flex; align-items: center; gap: 16px; margin: 2px 0 6px; }
+.phase-ring {
+  position: relative; width: 56px; height: 56px; flex: none; border-radius: 50%; background: var(--surface-1);
+  display: grid; place-items: center; color: var(--good-text);
+}
+.phase-ring.busy { color: var(--accent); }
+.phase-ring.warn { color: var(--warning-text); }
+.phase-ring .i { width: 26px; height: 26px; stroke-width: 2; }
+.ring-track { position: absolute; inset: 0; width: 100%; transform: rotate(-90deg); fill: none; stroke: currentColor; stroke-width: 3; }
+.ring-track circle:first-child { opacity: .14; }
+#waitProgress { stroke-dasharray: 0 100; stroke-linecap: round; transition: stroke-dasharray .8s linear; }
+.busy .ring-track { animation: rotate 2s linear infinite; }
+@keyframes rotate { to { transform: rotate(270deg); } }
+.phase-info { flex: 1; min-width: 0; }
+.phase-info h1 { margin: 0; font-size: 25px; line-height: 1.35; letter-spacing: -.03em; font-weight: 650; }
+.phase-caption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; margin-top: 4px; font-size: 13px; color: var(--text-secondary); overflow-wrap: anywhere; }
+#phaseTime { font-variant-numeric: tabular-nums; color: var(--text-primary); font-weight: 600; }
+.actions .btn { height: 38px; gap: 8px; padding: 0 17px; }
+.actions .primary { box-shadow: 0 3px 8px var(--accent-soft); }
+.overview-grid { display: grid; grid-template-columns: minmax(0, 2.12fr) minmax(320px, 1fr); gap: 20px; }
+.text-btn {
+  display: inline-flex; align-items: center; gap: 3px; color: var(--accent); font-size: 13px; font-weight: 500;
+  cursor: pointer; border: 0; background: transparent; padding: 4px 0; border-radius: 6px;
+}
+.text-btn:hover { color: var(--accent-hover); }
+.text-btn:disabled { display: none; }
+.text-btn .i { width: 14px; }
+#btnAllRuns, #btnQuickTools { margin-left: auto; }
 
 /* ---------- 横幅 ---------- */
 .banner {
@@ -248,48 +272,35 @@ main { max-width: 1440px; margin: 0 auto; padding: 24px 28px 56px; display: grid
 .banner a { color: var(--accent); font-weight: 500; text-decoration: none; }
 .banner a:hover { text-decoration: underline; }
 
-/* ---------- 指标卡 ---------- */
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 20px; }
-.tile { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px 16px; }
-.tile .label { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 13px; }
-.tile .label .i { color: var(--text-muted); }
-.tile .value-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; min-height: 40px; }
-.tile .value { font-size: 28px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.15; overflow-wrap: anywhere; }
-.tile .value .unit { font-size: 14px; font-weight: 500; color: var(--text-secondary); margin-left: 3px; letter-spacing: 0; }
-.tile .meta { color: var(--text-muted); font-size: 12.5px; overflow-wrap: anywhere; min-height: 19px; }
-.tile .spark { flex: none; display: block; }
-.meter { height: 6px; border-radius: 999px; background: var(--meter-track); overflow: hidden; margin-top: 4px; }
-.meter > span { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--accent); transition: width .9s linear; }
-.meter.idle { background: var(--wash-strong); }
-
 /* ---------- 已分配 IP ---------- */
-.rank-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
-.rank-card {
-  position: relative; display: flex; flex-direction: column; gap: 12px; padding: 16px 18px 14px;
-  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); overflow: hidden;
-}
-.rank-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--rank-color, var(--axis)); }
-.rank-card.missing { background: transparent; border-style: dashed; }
-.rank-card.missing::before { opacity: .35; }
-.rank-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.rank-head-right { display: inline-flex; align-items: center; gap: 6px; }
-.rank-ip { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 18px; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
-.rank-card.missing .rank-ip { font-family: var(--font); font-size: 15px; font-weight: 500; color: var(--text-secondary); }
-.rank-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
-.rank-metrics div { min-width: 0; }
-.rank-metrics dt { color: var(--text-muted); font-size: 12px; }
-.rank-metrics dd { margin: 2px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rank-note { color: var(--text-muted); font-size: 12.5px; margin: 0; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.domain-chip {
-  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
-  padding: 2px 9px 2px 3px; border-radius: 999px; background: var(--surface-1); border: 1px solid var(--border);
-  font-size: 12.5px; color: var(--text-primary);
-}
-.domain-chip em { font-style: normal; font-size: 11px; color: var(--text-secondary); background: var(--wash-strong); border-radius: 999px; padding: 0 7px; }
-.domain-chip span { font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rank-key { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; font-weight: 600; }
-.rank-key i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }
+.assigned-card { padding-bottom: 8px; }
+.assigned-table { table-layout: fixed; }
+.assigned-table th { background: var(--surface-2); border: 0; font-size: 13px; }
+.assigned-table th:first-child { width: 9%; border-radius: 8px 0 0 8px; }
+.assigned-table th:nth-child(2) { width: 20%; }
+.assigned-table th:nth-child(3) { width: 19%; }
+.assigned-table th:nth-child(6) { width: 13%; }
+.assigned-table th:nth-child(7) { width: 12%; }
+.assigned-table th:last-child { width: 9%; border-radius: 0 8px 8px 0; }
+.assigned-table td { padding-block: 14px; color: var(--text-secondary); }
+.assigned-table :is(td, th):nth-child(6) { padding-left: 4%; }
+.assigned-table .delay { font-weight: 650; color: var(--text-primary); }
+.assigned-table .ip { display: flex; align-items: center; gap: 5px; font: 600 15px var(--mono); color: var(--text-primary); }
+.ip .btn { color: var(--text-muted); }
+.rank-key { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-weight: 600; color: var(--text-primary); }
+.rank-key i, .legend i { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.domains summary { cursor: pointer; display: flex; gap: 6px; align-items: center; width: fit-content; max-width: 100%; }
+.domains summary::-webkit-details-marker { display: none; }
+.domains summary .mono { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.domains summary:hover { color: var(--accent); }
+.domains summary .i { width: 13px; color: var(--text-muted); }
+.domains[open] summary .i { transform: rotate(180deg); }
+.domains[open] summary .chip { display: none; }
+.domains[open] summary .mono { white-space: normal; overflow-wrap: anywhere; }
+.domain-owner { color: var(--text-muted); font: 12px var(--font); overflow-wrap: anywhere; }
+.domains div.mono { margin-top: 8px; overflow-wrap: anywhere; }
+.assigned-table td:last-child .btn { color: var(--accent); padding-inline: 5px; }
+.assigned-table .chip { padding-inline: 9px; }
 
 /* ---------- 状态标记 ---------- */
 .chip {
@@ -303,15 +314,23 @@ main { max-width: 1440px; margin: 0 auto; padding: 24px 28px 56px; display: grid
 .chip.plain { padding: 0 8px; }
 
 /* ---------- 筛选 ---------- */
-.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
-.filters .label { color: var(--text-secondary); font-size: 13px; }
-.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 9px; background: var(--wash); border: 1px solid var(--border); }
+.range-picker { position: relative; display: inline-flex; align-items: center; }
+.range-picker .i { position: absolute; width: 14px; pointer-events: none; color: var(--text-secondary); }
+.range-picker .i:first-child { left: 10px; }
+.range-picker .i:last-child { right: 8px; }
+.range-picker select, #runPicker {
+  height: 34px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer;
+  background: var(--surface-1); color: var(--text-secondary); font: inherit; font-size: 13px;
+}
+.range-picker select { appearance: none; padding: 0 27px 0 30px; }
+.range-picker select:hover { border-color: var(--border-strong); }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 9px; background: var(--wash-strong); }
 .seg button {
   border: 0; background: transparent; color: var(--text-secondary); border-radius: 6px;
   padding: 3px 12px; font-size: 13px; cursor: pointer; transition: color .15s, background-color .15s;
 }
 .seg button:hover { color: var(--text-primary); }
-.seg button[aria-pressed="true"] { background: var(--surface-1); color: var(--text-primary); font-weight: 600; box-shadow: var(--shadow-sm), 0 0 0 1px var(--border); }
+.seg button[aria-pressed="true"] { background: var(--surface-1); color: var(--accent); font-weight: 600; box-shadow: var(--shadow-sm), 0 0 0 1px var(--border); }
 
 /* ---------- 表格 ---------- */
 .table-wrap { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
@@ -332,8 +351,66 @@ td.empty, .empty { color: var(--text-muted); padding: 28px 0; text-align: center
 .assign-list > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .err-text { color: var(--text-muted); font-size: 12.5px; margin-left: 6px; }
 
+/* 表格按所在面板的可用宽度切换布局，窄屏保留每行的操作。 */
+.records { container-type: inline-size; margin-inline: 0; padding-inline: 0; }
+@container (max-width: 760px) {
+  .records table, .records tbody { display: block; }
+  .records thead { display: none; }
+  .records tr {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: center;
+    border-top: 1px solid var(--border); padding-block: 14px; font-size: 13px;
+  }
+  .records tbody tr td {
+    grid-column: span 2; border: 0; padding: 0; min-width: 0; width: auto; overflow-wrap: anywhere;
+    white-space: normal; text-align: left; font-variant-numeric: tabular-nums;
+  }
+  .records tbody td[data-label]::before {
+    content: attr(data-label); display: block; color: var(--text-muted); font: 12px var(--font); margin-bottom: 4px;
+  }
+  .records tbody tr:hover td { background: transparent; }
+  .records tr td.empty, .records #candidateBody td:last-child, .records #quickResultBody td:last-child { grid-column: 1 / -1; }
+  .records tbody:is(#candidateBody, #quickResultBody, #subnetBody) td:first-child:not(.empty) { display: none; }
+  .records tbody:is(#candidateBody, #subnetBody) td:nth-child(2) { grid-column: span 4; font-weight: 600; }
+  .records tbody:is(#candidateBody, #subnetBody) td:nth-child(3) { text-align: right; }
+  .records #quickResultBody td:nth-child(2) { grid-column: 1 / -1; }
+  .records #quickResultBody td:nth-child(3) { grid-column: 1 / -1; text-align: left; }
+  .records #quickResultBody .chip.plain { height: auto; line-height: 22px; white-space: normal; }
+  .records #candidateBody td:nth-child(7) { grid-column: 1 / -1; }
+  .records #candidateBody td:nth-child(7)::before { display: inline; margin-right: 8px; }
+  .records #candidateBody td.no-speed { display: none; }
+  .records #subnetBody td:last-child { justify-self: end; grid-column: span 3; }
+  .records #subnetBody td:nth-child(8) { grid-row: 4; grid-column: 1 / 4; }
+  .records #subnetBody td:nth-child(7) { grid-column: 1 / -1; }
+  .records #subnetBody td:nth-child(7)::before { display: inline; margin-right: 8px; }
+  #dnsUpdates tbody td:nth-child(2) { grid-column: span 4; }
+  #dnsUpdates tbody td:last-child { text-align: right; }
+  #dnsUpdates tbody td:nth-child(4) { text-align: center; }
+}
+.records .err-text { white-space: normal; overflow-wrap: anywhere; }
+
+/* 延迟明细只有五列，较窄的桌面面板也可以横向对照。 */
+#latencyTable { container-type: inline-size; max-height: 280px; font-size: 13px; white-space: nowrap; }
+@container (max-width: 530px) {
+  #latencyTable table, #latencyTable tbody { display: block; }
+  #latencyTable thead { display: none; }
+  #latencyTable tr {
+    display: grid; grid-template-columns: 1fr auto; gap: 5px; padding-block: 10px;
+    align-items: center; border-top: 1px solid var(--border);
+  }
+  #latencyTable td { border: 0; padding: 0; }
+  #latencyTable td:nth-child(2) { text-align: right; }
+  #latencyTable td:last-child { grid-column: 1 / -1; font-size: 12px; }
+}
+
 /* ---------- 子网缓存 ---------- */
-.card-note { color: var(--text-muted); font-size: 12.5px; margin: -4px 0 12px; }
+#subnetPanel { margin: 18px 0 22px; border-block: 1px solid var(--border); padding: 18px 0 12px; }
+#subnetPanel h3 { margin: 0; font-size: 14px; }
+#subnetPanel .table-wrap { font-size: 13px; white-space: nowrap; overflow-wrap: normal; }
+#subnetPanel .sub { font-variant-numeric: tabular-nums; }
+#subnetPanel td.empty { white-space: normal; }
+.cache-rules { color: var(--text-secondary); font-size: 13px; margin: 10px 0; }
+.cache-rules summary { cursor: pointer; color: var(--accent); width: fit-content; }
+.cache-rules p { margin: 8px 0; }
 .inline-add { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
 .inline-add input {
   font: inherit; font-size: 13px; height: 28px; padding: 0 10px; width: 260px; max-width: 60vw;
@@ -365,48 +442,88 @@ td.actions-cell { width: 1%; padding-top: 4px; padding-bottom: 4px; white-space:
 .quick-bar select:hover:not(:disabled), .inline-rank-select:hover:not(:disabled) { border-color: var(--border-strong); }
 .quick-bar select:focus, .inline-rank-select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .quick-bar select:disabled, .inline-rank-select:disabled { opacity: .55; cursor: not-allowed; }
-.quick-divider { width: 1px; height: 22px; background: var(--border); margin: 0 2px; }
+.quick-assign { margin-top: 12px; }
+#btnQuickCacheProbe { height: 34px; }
 .quick-summary {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
   margin: 14px 0 8px; font-size: 12.5px; color: var(--text-muted);
 }
-.card.flash { box-shadow: 0 0 0 2px var(--accent), var(--shadow-sm); transition: box-shadow .3s; }
-@media (max-width: 720px) {
-  .quick-divider { display: none; }
-}
 
-/* ---------- 优选流程 ---------- */
-.run-meta { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-bottom: 14px; }
-.run-meta .chip b { color: var(--text-primary); font-weight: 600; margin-left: 2px; }
-.pipeline { display: flex; align-items: stretch; gap: 0; margin-bottom: 18px; overflow-x: auto; padding-bottom: 2px; }
-.stage {
-  flex: 1 1 0; min-width: 116px; padding: 12px 14px; background: var(--surface-2);
-  border: 1px solid var(--border); border-radius: var(--radius);
+/* ---------- 优选记录 ---------- */
+.recent-card { display: flex; flex-direction: column; }
+.recent-card > .section-head { margin: 2px 0 8px; }
+.recent-runs { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; }
+.recent-runs .empty, .chart-box .empty {
+  display: grid; align-content: center; justify-items: center; gap: 12px; flex: 1; font-size: 13px;
 }
-.stage .s-label { color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+.empty .i { width: 30px; height: 30px; opacity: .65; }
+.run-item {
+  position: relative; display: grid; align-items: center; grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 4px 10px; text-align: left; padding: 12px 8px; background: transparent;
+  cursor: pointer; border: 0; border-radius: var(--radius); font-size: 14px; font-variant-numeric: tabular-nums;
+}
+.run-item.good, .run-status.good { --tone: var(--good-text); --tint: var(--good-soft); }
+.run-item.warn, .run-status.warn { --tone: var(--warning-text); --tint: var(--warning-soft); }
+.run-item.bad, .run-status.bad { --tone: var(--critical-text); --tint: var(--critical-soft); }
+.run-item.live, .run-status.live { --tone: var(--accent); --tint: var(--accent-soft); }
+.run-mark {
+  display: grid; place-items: center; width: 24px; height: 24px; grid-row: 1 / 3; align-self: start;
+  border-radius: 50%; color: var(--tone); background: var(--tint);
+}
+.run-mark .i { width: 14px; height: 14px; stroke-width: 2.5; }
+.run-item:hover { background: var(--wash); }
+.run-item[aria-current] { background: var(--accent-soft); }
+.run-item[aria-current] .run-name, .run-item.live .run-name { color: var(--accent); }
+.run-name { font-weight: 600; }
+.run-date, .run-info { font-size: 12px; color: var(--text-muted); }
+.run-info { grid-column: 2 / 4; font-size: 13px; }
+.run-item:is(.bad, .warn) .run-name { color: var(--tone); }
+.run-name, .run-info { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.run-item > .i { grid-column: 4; grid-row: 1 / 3; color: var(--text-muted); }
+.recent-runs .run-item { flex: 1; max-height: 78px; align-content: center; margin-inline: -8px; }
+.recent-runs .run-item:not(:last-child)::after {
+  content: ""; position: absolute; width: 1px; height: calc(100% - 33px); left: 20px;
+  top: calc(50% + 6px); background: var(--border-strong);
+}
+#runList { padding: 12px; border-right: 1px solid var(--border); overflow-y: auto; overscroll-behavior: contain; }
+#runList .run-item { width: 100%; padding: 12px; font-size: 13px; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 8px; }
+#runList .run-info { font-size: 12px; }
+#runList .run-mark { width: 20px; height: 20px; }
+#runPicker { display: none; }
+#runDetail { padding: 22px 24px 28px; min-width: 0; overflow-y: auto; overscroll-behavior: contain; }
+#runDetail:focus-visible { outline-offset: -3px; }
+#runResult { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; font-size: 13px; }
+.run-status { display: inline-flex; gap: 6px; align-items: center; color: var(--tone); overflow-wrap: anywhere; font-weight: 500; }
+/* ---------- 优选流程 ---------- */
+.run-meta { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 10px 0 16px; }
+.run-meta .chip b { color: var(--text-primary); font-weight: 600; margin-left: 2px; }
+.pipeline { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+.stage { padding: 12px; background: var(--surface-2); border-radius: var(--radius); }
+.stage .s-label { color: var(--text-secondary); font-size: 12px; }
 .stage .s-value { font-size: 20px; font-weight: 650; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; margin-top: 2px; }
 .stage .s-value small { font-size: 13px; font-weight: 500; color: var(--text-muted); }
-.stage.final { background: var(--accent-soft); border-color: transparent; }
-.stage-arrow { flex: none; width: 26px; display: grid; place-items: center; color: var(--axis); }
-.subhead { margin: 18px 0 8px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.stage.final { background: var(--accent-soft); color: var(--accent); }
+.subhead { margin: 22px 0 10px; font-size: 14px; font-weight: 600; }
 
 /* ---------- 图表 ---------- */
-.chart-box { position: relative; }
+.trend-card { display: flex; flex-direction: column; }
+.chart-box { position: relative; display: flex; flex-direction: column; flex: 1; }
+.chart-box:has(.empty) { min-height: 140px; }
 .chart-box svg { display: block; width: 100%; overflow: visible; }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 6px; color: var(--text-secondary); font-size: 12px; min-height: 18px; }
-.legend span { display: inline-flex; align-items: center; gap: 6px; }
-.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0 0 14px; color: var(--text-secondary); font-size: 13px; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend b { font-size: 13px; color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
 .legend .x { color: var(--critical); font-weight: 700; font-style: normal; }
 .tooltip {
   position: absolute; pointer-events: none; z-index: 5; display: none;
   background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius);
-  box-shadow: var(--shadow-md); padding: 10px 12px; font-size: 12px; min-width: 190px;
+  box-shadow: var(--shadow-md); padding: 10px 12px; font-size: 12px; min-width: 170px; max-width: 100%;
 }
 .tooltip .t-title { color: var(--text-muted); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
 .tooltip .t-row { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; line-height: 1.7; }
 .tooltip .t-row i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; flex: none; align-self: center; }
 .tooltip .t-row b { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
-.tooltip .t-row span { color: var(--text-secondary); }
+.tooltip .t-row span { color: var(--text-secondary); white-space: normal; overflow-wrap: anywhere; }
 
 /* ---------- 日志 ---------- */
 .search {
@@ -420,7 +537,7 @@ td.actions-cell { width: 1%; padding-top: 4px; padding-bottom: 4px; white-space:
 }
 .search input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .log-view {
-  height: 480px; overflow: auto; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius);
+  height: max(360px, calc(100dvh - 230px)); overflow: auto; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 8px 0; font-family: var(--mono); font-size: 12.5px; line-height: 1.7;
 }
 .log-line { padding: 0 14px 0 11px; white-space: pre-wrap; word-break: break-all; border-left: 3px solid transparent; }
@@ -456,7 +573,7 @@ td.actions-cell { width: 1%; padding-top: 4px; padding-bottom: 4px; white-space:
 .settings-nav button.active { background: var(--surface-1); color: var(--text-primary); font-weight: 500; box-shadow: var(--shadow-sm), 0 0 0 1px var(--border); }
 .settings-nav button .nav-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); visibility: hidden; }
 .settings-nav button.dirty .nav-dot { visibility: visible; }
-.settings-main { display: grid; gap: 20px; min-width: 0; }
+.settings-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; overflow-wrap: anywhere; }
 .settings-intro { color: var(--text-secondary); margin: 0 0 12px; }
 .settings-intro a { color: var(--accent); font-weight: 500; text-decoration: none; }
 .settings-intro a:hover { text-decoration: underline; }
@@ -489,7 +606,7 @@ td.actions-cell { width: 1%; padding-top: 4px; padding-bottom: 4px; white-space:
 .field.invalid input, .field.invalid textarea { border-color: var(--critical); }
 .field.invalid input:focus, .field.invalid textarea:focus { box-shadow: 0 0 0 3px var(--critical-soft); }
 .field.changed label.name::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-left: 6px; vertical-align: middle; }
-.settings-group { scroll-margin-top: 84px; }
+.settings-group { min-width: 0; }
 .settings-group .count { color: var(--text-muted); font-size: 12.5px; }
 .settings-actions {
   position: sticky; bottom: 16px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
@@ -616,12 +733,13 @@ dialog.wide { width: min(540px, calc(100vw - 32px)); }
   box-shadow: var(--shadow-md); padding: 12px 16px 12px 12px;
   opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .2s, transform .2s;
 }
-.toast.show { opacity: 1; transform: none; pointer-events: auto; }
+.toast.show { opacity: 1; transform: none; }
 .toast .badge-icon { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none; color: #fff; }
 .toast .badge-icon .i { width: 13px; height: 13px; stroke-width: 2.6; }
 .toast.good .badge-icon { background: var(--good); }
 .toast.bad .badge-icon { background: var(--critical); }
-.toast .msg { padding-top: 1px; }
+.toast .msg { padding-top: 1px; overflow-wrap: anywhere; }
+body:has(:is(#viewDns, #viewSettings):not([hidden])) > .toast { bottom: 86px; }
 dialog {
   border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 0; width: min(440px, calc(100vw - 32px));
   background: var(--surface-1); color: var(--text-primary); box-shadow: var(--shadow-md);
@@ -629,33 +747,153 @@ dialog {
 dialog::backdrop { background: rgba(11, 11, 11, 0.38); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 dialog[open] { animation: pop .18s ease-out; }
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
-dialog form { padding: 22px 22px 18px; display: grid; gap: 10px; }
+dialog > form { padding: 22px 22px 18px; display: grid; gap: 10px; }
+html:has(dialog[open]) { overflow: hidden; }
+dialog.panel-dialog { width: min(940px, calc(100vw - 32px)); max-width: none; max-height: 90dvh; overflow: hidden; }
+dialog.panel-dialog[open] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+.dialog-head { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); padding: 14px 22px; }
+.dialog-head .muted { font-size: 13px; }
+.dialog-head button { margin-left: auto; }
+.panel-dialog table { font-size: 13px; }
+.panel-dialog :is(td, th) { padding: 9px 8px; }
+.panel-dialog :where(.mono, .num) { white-space: nowrap; }
+#dnsUpdates td:nth-child(-n+2) { white-space: normal; overflow-wrap: anywhere; }
+#runDialog { width: min(1240px, calc(100vw - 48px)); height: min(840px, 90dvh); }
+.run-browser { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: 0; }
+.quick-content { padding: 22px; overflow: auto; overscroll-behavior: contain; }
+#quickSummaryText { flex: 1; min-width: 160px; overflow-wrap: anywhere; }
+
 dialog h3 { margin: 0; font-size: 16px; font-weight: 600; }
 dialog p { margin: 0; color: var(--text-secondary); }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 
 /* ---------- 响应式与动效偏好 ---------- */
+@media (max-width: 1100px) {
+  .topbar-inner, main { padding-inline: 22px; }
+  .card { padding-inline: 18px; }
+  .overview-grid { grid-template-columns: minmax(0, 1fr) 320px; }
+  .assigned-table :is(td, th) { padding-inline: 6px; }
+  .assigned-table :is(td, th):nth-child(6) { padding-left: 2%; }
+  .assigned-table .ip { font-size: 14px; gap: 0; }
+  .run-browser { grid-template-columns: 250px minmax(0, 1fr); }
+  #runDetail { padding: 18px; }
+  #runList { padding: 8px; }
+  #runList .run-item { padding-inline: 8px; }
+  .stage { padding: 10px; }
+}
 @media (max-width: 960px) {
-  .settings-layout { grid-template-columns: 1fr; }
+  .overview-grid { grid-template-columns: minmax(0, 1fr); }
+  .recent-runs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+  .recent-runs .empty { grid-column: 1 / -1; }
+  .recent-runs .run-item::after, .recent-runs .run-item:nth-child(n+3) { display: none; }
+  .settings-layout { grid-template-columns: minmax(0, 1fr); }
   .settings-nav { position: static; flex-direction: row; flex-wrap: wrap; }
   .settings-nav .nav-title { display: none; }
+  .run-browser { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+  #runList { display: none; }
+  #runPicker { display: block; margin: 12px 18px 0; padding: 0 8px; background: var(--surface-2); }
+  .assigned-table, .assigned-table tbody { display: block; }
+  .assigned-table thead { display: none; }
+  .assigned-table tr {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) repeat(3, minmax(84px, .48fr)) auto;
+    gap: 2px 16px; padding: 12px 0; border-top: 1px solid var(--border); align-items: center;
+  }
+  .assigned-table tbody tr td { padding: 0; border: 0; font-size: 13px; }
+  .assigned-table td:nth-child(3) { grid-row: 2; grid-column: 2; min-width: 0; }
+  .assigned-table td:nth-child(7) { grid-row: 2; grid-column: 1; }
+  .assigned-table td[data-label] { grid-row: 1 / 3; text-align: right; }
+  .assigned-table td[data-label]::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 400; color: var(--text-muted); margin-bottom: 4px; }
+  .assigned-table td:last-child { grid-column: 6; grid-row: 1 / 3; }
+  .assigned-table tbody tr:hover td { background: transparent; }
+}
+@media (max-width: 840px) {
+  html { scroll-padding-top: 108px; }
+  .topbar-inner { flex-wrap: wrap; gap: 0 8px; padding-top: 12px; }
+  .tabs { order: 2; width: 100%; margin: 4px 0 0; justify-content: space-between; }
+  .tabs a { height: 44px; }
+  .brand b { font-size: 16px; }
+  .brand .logo { width: 30px; height: 30px; }
+  .uptime { font-size: 12px; }
+  .uptime::after { display: none; }
 }
 @media (max-width: 720px) {
-  .topbar-inner, main { padding-left: 14px; padding-right: 14px; }
-  .brand small { display: none; }
-  .spacer { display: none; }
-  .phase-pill { order: 10; max-width: 100%; flex: 1 1 100%; }
-  .actions { margin-left: auto; }
-  .actions .btn .label { display: none; }
-  .actions .btn:not(.icon) { width: 34px; padding: 0; }
+  .topbar-inner, main { padding-inline: 14px; }
+  main { padding-block: 20px 36px; }
+  .view, .overview-grid, main { gap: 14px; }
+  .overview { flex-wrap: wrap; gap: 12px; margin-bottom: 2px; }
+  .phase-ring { width: 48px; height: 48px; }
+  .phase-info h1 { font-size: 21px; }
+  .actions .btn { padding: 0 12px; height: 36px; }
   .card { padding: 16px; }
-  .log-view { height: 380px; }
+  .section-head { gap: 8px 12px; }
+  .section-head h2, .dialog-head h2 { font-size: 16px; }
+  .recent-runs { display: flex; }
+  .recent-runs .run-item:nth-child(n+2) { display: none; }
+  .recent-runs .run-item { flex: auto; }
+  .recent-card, .assigned-card { padding-bottom: 6px; }
+  .assigned-table tr { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-block: 14px; gap: 6px 8px; }
+  .assigned-table td:first-child { grid-row: 1; grid-column: 1; }
+  .assigned-table td:nth-child(7) { grid-row: 1; grid-column: 2; justify-self: center; }
+  .assigned-table td:last-child { grid-column: 3; grid-row: 1; }
+  .assigned-table td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .assigned-table td:nth-child(3) { grid-column: 1 / -1; grid-row: 3; }
+  .assigned-table .ip { font-size: 16px; gap: 6px; }
+  .assigned-table tbody td[data-label] { grid-row: 4; text-align: left; padding-top: 6px; }
+  .assigned-table td[data-label]:nth-child(5) { text-align: center; }
+  .assigned-table td[data-label]:nth-child(6) { text-align: right; }
+  .assigned-table .chip { font-size: 11px; }
+  .settings-actions { padding: 10px; bottom: 8px; }
+  .settings-actions .status-text { flex-basis: 100%; }
+  .settings-actions .btn { flex: 1; }
+  .fields { gap: 16px; }
+  .settings-nav button { gap: 2px; padding-inline: 8px; }
+  .startup-list .kv { max-width: 100%; }
+  #subnetPanel .tools, .inline-add { width: 100%; }
+  #subnetPanel .table-wrap { max-height: min(460px, 60dvh); }
+  .inline-add input { flex: 1; min-width: 0; max-width: none; }
+  .dialog-head { padding: 10px 14px; }
+  #runDialog, #quickDialog { width: calc(100vw - 16px); max-height: 94dvh; }
+  #runDialog { height: 94dvh; }
+  #runPicker { margin-inline: 14px; }
+  #runDetail, .quick-content { padding: 14px; }
+  .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stage.final { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
+  .stage .s-value { font-size: 17px; }
+  .quick-bar input { flex-basis: 100%; }
+  .quick-bar select, .quick-bar .btn { flex: 1; padding-inline: 6px; }
+  .quick-bar .spacer { display: none; }
+  .quick-assign { border-top: 1px solid var(--border); padding-top: 12px; }
+  .toast { right: 12px; bottom: 12px; max-width: calc(100vw - 24px); }
+  .log-view { height: max(300px, calc(100dvh - 260px)); }
+}
+@media (max-width: 560px) {
+  .actions { width: 100%; }
+  .actions .btn { flex: 1; }
+  .tabs { gap: 4px; }
+  .tabs a { font-size: 13px; gap: 5px; padding: 0; }
+  .trend-card { padding-inline: 14px; }
+  #trendMode { order: 1; flex: 1 1 100%; }
+  #trendMode button { flex: 1; }
+  .legend { gap: 4px 14px; margin-bottom: 8px; }
+  .legend span, .legend b { font-size: 12px; }
+  .legend span { gap: 4px; }
+  .assigned-card .section-head { flex-wrap: nowrap; gap: 8px; }
+  #assignedCount { font-size: 12px; }
+  #btnQuickTools { font-size: 13px; padding-inline: 9px; }
+  .search, .search input { width: 100%; max-width: none; }
+}
+@media (max-width: 400px) {
+  .uptime { display: none; }
+  .conn { font-size: 11px; }
+  .tabs a .i { display: none; }
+  #assignedCount { display: none; }
+  #btnQuickCacheProbe { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 @media (forced-colors: active) {
-  .rank-card::before, .rank-picker .rank-swatch, .meter > span { background: CanvasText; }
+  .rank-key i, .rank-picker .rank-swatch, .legend i { background: CanvasText; }
 }
 </style>
 </head>
@@ -688,6 +926,8 @@ dialog p { margin: 0; color: var(--text-secondary); }
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
   <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="m7 9 3 3-3 3M13 15h4"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M2 2l20 20M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2.3-1.6M12 20h.01"/></symbol>
 </svg>
 
@@ -695,21 +935,18 @@ dialog p { margin: 0; color: var(--text-secondary); }
   <div class="topbar-inner">
     <a class="brand" href="#dashboard" aria-label="CloudflareFastCDN 概览">
       <span class="logo" aria-hidden="true"><svg class="i"><use href="#i-zap"/></svg></span>
-      <span><b>CloudflareFastCDN</b><small>Cloudflare 优选 IP 管理</small></span>
+      <b>CloudflareFastCDN</b>
     </a>
     <nav class="tabs" aria-label="页面">
       <a href="#dashboard" id="tabDashboard" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg>概览</a>
       <a href="#dns" id="tabDns"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg>DNS 解析<span class="tab-dot" title="有未保存的修改"></span></a>
+      <a href="#logs" id="tabLogs"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>运行日志</a>
       <a href="#settings" id="tabSettings"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>设置<span class="tab-dot" title="有未保存的修改"></span></a>
     </nav>
     <span class="spacer"></span>
-    <span id="phasePill" class="phase-pill" role="status"><span class="dot"></span><span id="phaseText">连接中…</span></span>
     <span id="conn" class="conn" role="alert"></span>
-    <span class="actions">
-      <button id="btnTheme" type="button" class="btn ghost icon" title="主题：跟随系统" aria-label="切换主题"><svg class="i"><use href="#i-monitor"/></svg></button>
-      <button id="btnRevalidate" type="button" class="btn" title="提前结束等待，立即复检已分配的IP；仅更换异常IP，保留正常IP并补齐缺失分配"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span class="label">立即复检</span></button>
-      <button id="btnSelect" type="button" class="btn primary" title="立即执行一次全量优选并更新DNS记录"><svg class="i" aria-hidden="true"><use href="#i-zap"/></svg><span class="label">立即优选</span></button>
-    </span>
+    <span class="uptime" id="uptime"></span>
+    <button id="btnTheme" type="button" class="btn ghost icon" title="主题：跟随系统" aria-label="切换主题"><svg class="i"><use href="#i-monitor"/></svg></button>
   </div>
 </header>
 
@@ -721,155 +958,76 @@ dialog p { margin: 0; color: var(--text-secondary); }
   </div>
 
   <div id="viewDashboard" class="view">
-    <section class="tiles" aria-label="概览">
-      <div class="card tile">
-        <div class="label"><svg class="i" aria-hidden="true"><use href="#i-activity"/></svg>当前状态</div>
-        <div class="value-row"><div class="value" id="tilePhase">—</div></div>
-        <div class="meta" id="tilePhaseMeta">&nbsp;</div>
+    <section class="overview" aria-labelledby="phaseText">
+      <div class="phase-ring" id="phaseRing" aria-hidden="true">
+        <svg viewBox="0 0 56 56" class="ring-track">
+          <circle cx="28" cy="28" r="26"/>
+          <circle cx="28" cy="28" r="26" pathLength="100" id="waitProgress"/>
+        </svg>
+        <svg class="i"><use href="#i-activity"/></svg>
       </div>
-      <div class="card tile">
-        <div class="label"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>下次检查</div>
-        <div class="value-row"><div class="value" id="tileNext">—</div></div>
-        <div class="meter idle" id="tileNextMeter" role="progressbar" aria-label="本周期等待进度" aria-valuemin="0" aria-valuemax="100"><span></span></div>
-        <div class="meta" id="tileNextMeta">&nbsp;</div>
+      <div class="phase-info">
+        <h1 id="phaseText" role="status">正在连接…</h1>
+        <div class="phase-caption"><span id="phaseDetail"></span><span id="phaseTime"></span></div>
       </div>
-      <div class="card tile">
-        <div class="label"><svg class="i" aria-hidden="true"><use href="#i-gauge"/></svg>Top1 当前延迟</div>
-        <div class="value-row"><div class="value" id="tileTop1">—</div><span id="tileTop1Spark"></span></div>
-        <div class="meta" id="tileTop1Meta">&nbsp;</div>
-      </div>
-      <div class="card tile">
-        <div class="label"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>已完成优选</div>
-        <div class="value-row"><div class="value" id="tileRuns">—</div></div>
-        <div class="meta" id="tileRunsMeta">&nbsp;</div>
+      <div class="actions">
+        <button id="btnRevalidate" type="button" disabled class="btn" title="提前结束等待，立即复检已分配的IP；仅更换异常IP，保留正常IP并补齐缺失分配"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span class="label">立即复检</span></button>
+        <button id="btnSelect" type="button" disabled class="btn primary" title="立即执行一次全量优选并更新DNS记录"><svg class="i" aria-hidden="true"><use href="#i-zap"/></svg><span class="label">立即优选</span></button>
       </div>
     </section>
 
-    <section class="card">
-      <div class="section-head">
-        <h2>已分配 IP</h2>
-        <span class="sub">DNS 记录当前指向的优选结果</span>
-      </div>
-      <div id="assignedGrid" class="rank-grid"></div>
-    </section>
-
-    <section class="card" id="quickToolsCard">
-      <div class="section-head">
-        <h2>快捷 HTTP 测速与指定 IP</h2>
-        <span class="sub">测试单个 IP、CIDR 网段或子网缓存随机 IP 的 HTTP 延迟，并一键应用到 Top1 ~ TopN</span>
-        <span class="tools">
-          <button type="button" class="btn sm" id="btnQuickCacheProbe"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>从子网缓存随机测速</button>
-        </span>
-      </div>
-      <form id="quickProbeForm" class="quick-bar" novalidate>
-        <input type="text" id="quickTarget" spellcheck="false" autocomplete="off" placeholder="IP 或 CIDR，例如 104.16.1.23 或 104.16.1.0/24" aria-label="目标 IP 或 CIDR 网段">
-        <select id="quickCount" aria-label="抽样数量" title="CIDR 网段或子网缓存随机抽测的 IP 数量">
-          <option value="1">抽测 1 个</option>
-          <option value="3" selected>抽测 3 个</option>
-          <option value="5">抽测 5 个</option>
-          <option value="10">抽测 10 个</option>
-        </select>
-        <select id="quickProbes" aria-label="单 IP 检测次数" title="每个 IP 发送的 HTTP 请求次数">
-          <option value="1" selected>测 1 次</option>
-          <option value="3">测 3 次</option>
-        </select>
-        <button type="submit" class="btn primary" id="btnQuickProbe"><svg class="i" aria-hidden="true"><use href="#i-gauge"/></svg><span class="label">测试延迟</span></button>
-        <span class="quick-divider" aria-hidden="true"></span>
-        <select id="quickRank" aria-label="目标名次" title="快捷修改的目标 Top 名次"></select>
-        <button type="button" class="btn" id="btnQuickDirectAssign" title="将输入框中的单个 IP 直接更新到所选 Top 名次的 DNS 记录"><svg class="i" aria-hidden="true"><use href="#i-swap"/></svg><span class="label">设为 Top1</span></button>
-      </form>
-      <div id="quickResultsWrap" hidden>
-        <div class="quick-summary">
-          <span id="quickSummaryText"></span>
-          <button type="button" class="btn sm ghost" id="btnQuickClear"><svg class="i" aria-hidden="true"><use href="#i-eraser"/></svg>清空结果</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>#</th><th>IP</th><th>来源</th><th class="num">HTTP 成功</th><th class="num">HTTP 延迟</th><th>结果</th><th class="num">快捷应用</th></tr></thead>
-            <tbody id="quickResultBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <div class="filters" role="group" aria-label="时间范围">
-      <span class="label">时间范围</span>
-      <span class="seg" id="rangeSeg">
-        <button type="button" data-range="21600000" aria-pressed="false">6 小时</button>
-        <button type="button" data-range="86400000" aria-pressed="true">24 小时</button>
-        <button type="button" data-range="604800000" aria-pressed="false">7 天</button>
-        <button type="button" data-range="2592000000" aria-pressed="false">30 天</button>
-        <button type="button" data-range="0" aria-pressed="false">全部</button>
-      </span>
-    </div>
-
-    <div class="grid-2">
-      <section class="card">
+    <div id="historyError" class="form-error" role="alert" hidden>未能刷新历史数据，正在重试…</div>
+    <div class="overview-grid">
+      <section class="card trend-card">
         <div class="section-head">
-          <h2>已分配 IP 的 HTTP 延迟</h2><span class="sub">ms</span>
-          <span class="tools">
-            <button type="button" id="btnLatencyTable" class="btn sm" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg><span class="label">表格</span></button>
-          </span>
+          <h2>HTTP 延迟</h2>
+          <div class="seg" id="trendMode" role="group" aria-label="延迟数据来源">
+            <button type="button" data-trend="latency" aria-pressed="true">已分配 IP</button>
+            <button type="button" data-trend="runs" aria-pressed="false">优选 Top1</button>
+          </div>
+          <div class="tools">
+            <label class="range-picker">
+              <svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>
+              <select id="trendRange" aria-label="时间范围">
+                <option value="21600000">近 6 小时</option>
+                <option value="86400000" selected>近 24 小时</option>
+                <option value="604800000">近 7 天</option>
+                <option value="2592000000">近 30 天</option>
+                <option value="0">全部时间</option>
+              </select>
+              <svg class="i" aria-hidden="true"><use href="#i-down"/></svg>
+            </label>
+            <button type="button" id="btnLatencyTable" class="btn icon" aria-pressed="false" aria-label="表格视图" title="切换到表格"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg></button>
+          </div>
         </div>
         <div id="latencyChart" class="chart-box"></div>
         <div id="latencyTable" class="table-wrap scroll" hidden></div>
       </section>
-      <section class="card">
+
+      <section class="card recent-card">
         <div class="section-head">
-          <h2>每轮优选的 Top1 HTTP 延迟</h2><span class="sub">ms</span>
+          <h2>优选记录</h2>
+          <button type="button" id="btnAllRuns" class="text-btn" aria-haspopup="dialog" disabled>查看全部<svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></button>
         </div>
-        <div id="runChart" class="chart-box"></div>
+        <div id="recentRuns" class="recent-runs"></div>
       </section>
     </div>
 
-    <section class="card">
+    <section class="card assigned-card">
       <div class="section-head">
-        <h2 id="runTitle">最近一次优选</h2>
-        <span class="sub" id="runSubtitle"></span>
+        <h2>已分配 IP</h2>
+        <span class="sub" id="assignedCount"></span>
+        <button type="button" class="btn" id="btnQuickTools" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-gauge"/></svg>快捷测速</button>
       </div>
-      <div class="run-meta" id="runMeta"></div>
-      <div class="pipeline" id="runPipeline"></div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>#</th><th>IP</th><th>来源</th><th class="num">Ping</th><th class="num">HTTP 成功</th><th class="num">HTTP 均延迟</th><th class="num">下载速度</th><th>结果</th></tr></thead>
-          <tbody id="candidateBody"></tbody>
-        </table>
-      </div>
-      <div id="dnsUpdates"></div>
+      <table class="assigned-table">
+        <thead><tr><th>名次</th><th>IP 地址</th><th>关联域名</th><th class="num">最近延迟</th><th class="num">基线延迟</th><th>最近检查</th><th>状态</th><th class="num">操作</th></tr></thead>
+        <tbody id="assignedBody"></tbody>
+      </table>
+      <div class="empty" id="assignedEmpty" hidden></div>
     </section>
+  </div>
 
-    <section class="card">
-      <div class="section-head">
-        <h2>子网缓存</h2>
-        <span class="sub" id="subnetSubtitle"></span>
-        <span class="tools">
-          <form id="subnetForm" class="inline-add" novalidate>
-            <input type="text" id="subnetInput" spellcheck="false" autocomplete="off" placeholder="104.16.1.0/24 或子网内任意 IP" aria-label="要添加的 /24 子网">
-            <button type="submit" class="btn sm" id="btnSubnetAdd"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>添加</button>
-          </form>
-        </span>
-      </div>
-      <p class="card-note" id="subnetNote"></p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>#</th><th>子网</th><th>来源</th><th class="num">HTTP 延迟</th><th class="num">连续失败</th><th class="num">未选中</th><th>上次验证</th><th>下轮优选</th><th aria-label="操作"></th></tr></thead>
-          <tbody id="subnetBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="section-head">
-        <h2>优选历史</h2><span class="sub">最近 50 次</span>
-      </div>
-      <div class="table-wrap scroll">
-        <table>
-          <thead><tr><th>完成时间</th><th>触发原因</th><th>模式</th><th class="num">耗时</th><th class="num">抽样</th><th class="num">第1轮</th><th class="num">第2轮</th><th class="num">HTTP 通过</th><th>结果</th></tr></thead>
-          <tbody id="runsBody"></tbody>
-        </table>
-      </div>
-    </section>
-
+  <div id="viewLogs" class="view" hidden>
     <section class="card">
       <div class="section-head">
         <h2>运行日志</h2>
@@ -879,6 +1037,7 @@ dialog p { margin: 0; color: var(--text-secondary); }
           <button type="button" id="btnLogClear" class="btn sm ghost"><svg class="i" aria-hidden="true"><use href="#i-eraser"/></svg>清空显示</button>
         </span>
       </div>
+      <p class="dialog-error" role="alert" id="logError" hidden>日志加载失败，正在重试…</p>
       <div id="logView" class="log-view" role="log" aria-live="off"></div>
     </section>
   </div>
@@ -913,18 +1072,110 @@ dialog p { margin: 0; color: var(--text-secondary); }
           <p class="settings-intro">这里是优选与运行参数；DNS 账号和域名请在 <a href="#dns">DNS 解析</a> 页面管理。所有设置都保存在上方的配置文件中，也可以直接编辑该文件后重启程序。保存后立即生效：周期、超时等参数从下一次检测开始使用；标注「重启后生效」的项目需要重启程序。</p>
           <div class="startup-list" id="startupInfo"></div>
         </section>
-        <form id="settingsForm" class="view" novalidate>
-          <div id="settingsGroups" class="view"></div>
-          <div class="settings-actions">
-            <span class="status-text"><span class="dot" id="settingsDirtyDot"></span><span id="settingsDirty">没有未保存的修改</span></span>
-            <button type="button" class="btn" id="btnSettingsReset">放弃修改</button>
-            <button type="submit" class="btn primary" id="btnSettingsSave"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>保存设置</button>
-          </div>
+        <div id="settingsGroups" class="view"></div>
+        <form id="settingsForm" class="settings-actions" novalidate>
+          <span class="status-text"><span class="dot" id="settingsDirtyDot"></span><span id="settingsDirty">没有未保存的修改</span></span>
+          <button type="button" class="btn" id="btnSettingsReset">放弃修改</button>
+          <button type="submit" class="btn primary" id="btnSettingsSave"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>保存设置</button>
         </form>
       </div>
     </div>
   </div>
 </main>
+
+<div id="subnetPanel" hidden>
+  <div class="section-head">
+    <h3>缓存列表</h3>
+    <span class="sub" id="subnetSubtitle"></span>
+    <div class="tools">
+      <form id="subnetForm" class="inline-add" novalidate>
+        <input type="text" id="subnetInput" spellcheck="false" autocomplete="off" placeholder="104.16.1.0/24 或子网内任意 IP" aria-label="要添加的 /24 子网">
+        <button type="submit" class="btn sm" id="btnSubnetAdd"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>添加</button>
+      </form>
+    </div>
+  </div>
+  <details class="cache-rules">
+    <summary>查看当前抽样与淘汰规则</summary>
+    <p id="subnetNote"></p>
+  </details>
+  <p id="subnetError" class="dialog-error" role="alert" hidden>未能刷新子网缓存，正在重试…</p>
+  <div class="table-wrap scroll records">
+    <table>
+      <thead><tr><th>#</th><th>子网</th><th>来源</th><th class="num">HTTP 延迟</th><th class="num">连续失败</th><th class="num">未选中</th><th>上次验证</th><th>下轮优选</th><th aria-label="操作"></th></tr></thead>
+      <tbody id="subnetBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<dialog id="runDialog" class="panel-dialog" aria-labelledby="runDialogTitle">
+  <div class="dialog-head">
+    <h2 id="runDialogTitle">优选记录</h2>
+    <span id="runCount" class="muted"></span>
+    <button class="btn icon ghost" type="button" data-close aria-label="关闭优选记录" autofocus><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="run-browser">
+    <nav id="runList" aria-label="选择优选记录"></nav>
+    <select id="runPicker" aria-label="选择优选记录"></select>
+    <section id="runDetail" aria-labelledby="runTitle" tabindex="0">
+      <div class="section-head">
+        <h3 id="runTitle"></h3>
+        <span class="sub" id="runSubtitle"></span>
+      </div>
+      <div class="run-meta" id="runMeta"></div>
+      <div class="pipeline" id="runPipeline"></div>
+      <div id="runResult"></div>
+      <h4 class="subhead">候选 IP</h4>
+      <div class="table-wrap records">
+        <table>
+          <thead><tr><th>#</th><th>IP</th><th>来源</th><th class="num">Ping</th><th class="num">HTTP 成功</th><th class="num">HTTP 均延迟</th><th class="num">下载速度</th><th>结果</th></tr></thead>
+          <tbody id="candidateBody"></tbody>
+        </table>
+      </div>
+      <div id="dnsUpdates"></div>
+    </section>
+  </div>
+</dialog>
+
+<dialog id="quickDialog" class="panel-dialog" aria-labelledby="quickTitle">
+  <div class="dialog-head">
+    <h2 id="quickTitle">HTTP 测速与指定 IP</h2>
+    <button class="btn icon ghost" type="button" data-close aria-label="关闭测速"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="quick-content">
+    <form id="quickProbeForm" class="quick-bar" novalidate>
+      <input type="text" id="quickTarget" spellcheck="false" autocomplete="off" placeholder="IPv4 或 CIDR，如 104.16.1.0/24" aria-label="目标 IP 或 CIDR 网段">
+      <select id="quickCount" aria-label="抽样数量" title="CIDR 网段或子网缓存随机抽测的 IP 数量">
+        <option value="1">抽测 1 个</option>
+        <option value="3" selected>抽测 3 个</option>
+        <option value="5">抽测 5 个</option>
+        <option value="10">抽测 10 个</option>
+      </select>
+      <select id="quickProbes" aria-label="单 IP 检测次数" title="每个 IP 发送的 HTTP 请求次数">
+        <option value="1" selected>测 1 次</option>
+        <option value="3">测 3 次</option>
+      </select>
+      <button type="submit" class="btn primary" id="btnQuickProbe"><svg class="i" aria-hidden="true"><use href="#i-gauge"/></svg><span class="label">测试延迟</span></button>
+    </form>
+    <div class="quick-bar quick-assign">
+      <button type="button" class="btn sm" id="btnQuickCacheProbe"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>从缓存抽测</button>
+      <span class="spacer"></span>
+      <select id="quickRank" aria-label="目标名次" title="快捷修改的目标 Top 名次"></select>
+      <button type="button" class="btn" id="btnQuickDirectAssign" title="将输入框中的单个 IP 直接更新到所选 Top 名次的 DNS 记录"><svg class="i" aria-hidden="true"><use href="#i-swap"/></svg><span class="label">设为 Top1</span></button>
+    </div>
+    <div id="quickResultsWrap" hidden>
+      <div class="quick-summary">
+        <span id="quickSummaryText"></span>
+        <button type="button" class="btn sm ghost" id="btnQuickClear"><svg class="i" aria-hidden="true"><use href="#i-eraser"/></svg>清空结果</button>
+      </div>
+      <div class="table-wrap records">
+        <table>
+          <thead><tr><th>#</th><th>IP</th><th>来源</th><th class="num">HTTP 成功</th><th class="num">HTTP 延迟</th><th>结果</th><th class="num">快捷应用</th></tr></thead>
+          <tbody id="quickResultBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</dialog>
 
 <div id="toast" class="toast" role="status" aria-live="polite"><span class="badge-icon" aria-hidden="true"></span><span class="msg"></span></div>
 
@@ -969,9 +1220,9 @@ dialog p { margin: 0; color: var(--text-secondary); }
   const PHASES = {
     'starting': { label: '启动中', busy: true },
     'initial-check': { label: '首次预检', busy: true },
-    'selecting': { label: '全量优选中', busy: true },
+    'selecting': { label: '正在优选', busy: true },
     'revalidating': { label: '复检中', busy: true },
-    'waiting': { label: '等待中', busy: false },
+    'waiting': { label: '等待复检', busy: false },
     'supplemental-check': { label: '补充检查', busy: true },
     'not-configured': { label: '待配置', busy: false }
   };
@@ -991,7 +1242,9 @@ dialog p { margin: 0; color: var(--text-secondary); }
     range: 86400000,
     clockSkew: 0,
     logSeq: 0,
-    showLatencyTable: false
+    trend: 'latency',
+    showLatencyTable: false,
+    selectedRunId: null
   };
 
   const $ = (id) => document.getElementById(id);
@@ -1077,12 +1330,6 @@ dialog p { margin: 0; color: var(--text-secondary); }
   }
   const serverNow = () => Date.now() + state.clockSkew;
 
-  /** 数值与单位分开排版，单位使用次级字号 */
-  function setMetric(node, value, unit) {
-    node.replaceChildren(String(value));
-    if (unit) node.append(el('span', { class: 'unit', text: unit }));
-  }
-
   function statusBadge(ok, goodText, badText) {
     const text = ok ? goodText : badText;
     return el('span', { class: `chip ${ok ? 'good' : 'bad'}`, title: text || (ok ? '成功' : '失败') },
@@ -1113,6 +1360,15 @@ dialog p { margin: 0; color: var(--text-secondary); }
       conn.replaceChildren();
     } else if (!conn.childElementCount) {
       conn.replaceChildren(icon('wifi-off'), '连接中断，正在重试…');
+      $('phaseText').textContent = '正在重新连接';
+      $('phaseRing').className = 'phase-ring warn';
+      $('phaseDetail').textContent = state.status ? '当前显示上次同步的数据' : '';
+      $('phaseTime').textContent = '';
+      $('btnRevalidate').disabled = $('btnSelect').disabled = true;
+      if (state.status) {
+        syncQuickTools(state.status);
+        renderAssigned(state.status);
+      }
     }
   }
 
@@ -1121,29 +1377,39 @@ dialog p { margin: 0; color: var(--text-secondary); }
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const status = await response.json();
     state.clockSkew = new Date(status.serverTime).getTime() - Date.now();
-    const firstStatus = !state.status;
+    const previous = state.status;
     state.status = status;
-    if (firstStatus && status.phase === 'not-configured' && !location.hash) {
-      location.hash = '#dns';
-    }
+    setConnection(true);
+    if (!previous && status.phase === 'not-configured' && !location.hash) location.hash = '#dns';
     renderStatus();
+    // 历史与缓存独立刷新，单项失败时保留上次数据和版本，下次轮询再重试。
+    if (status.startedAt !== previous?.startedAt) state.historyVersion = -1;
+    if (!$('viewSettings').hidden && !subnetState.loading &&
+        (!$('subnetError').hidden || status.subnetCacheVersion !== subnetState.data?.version)) {
+      refreshSubnets();
+    }
     if (status.historyVersion !== state.historyVersion) {
-      state.historyVersion = status.historyVersion;
-      await refreshHistory();
-    } else {
-      renderRunDetail();
+      try {
+        const response = await api('/api/history');
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const history = await response.json();
+        if (state.status !== status) return;
+        state.history = history;
+        state.historyVersion = status.historyVersion;
+        $('historyError').hidden = true;
+      } catch (error) {
+        $('historyError').hidden = false;
+        return;
+      }
+      renderTrend();
+      renderRuns();
+    } else if (status.currentRun?.id !== previous?.currentRun?.id) {
+      renderRuns();
+    } else if (runDialog.open && status.currentRun?.id === state.selectedRunId &&
+        (status.phaseDetail !== previous?.phaseDetail || JSON.stringify(status.currentRun) !== JSON.stringify(previous?.currentRun))) {
+      // 只刷新正在查看的实时详情，保留历史记录列表的焦点和滚动位置。
+      renderRunDetail(status.currentRun);
     }
-    // 版本取自上次成功读取的缓存内容，读取失败时下次轮询会重试
-    if (!subnetState.data || status.subnetCacheVersion !== subnetState.data.version) {
-      await refreshSubnets();
-    }
-  }
-
-  async function refreshHistory() {
-    const response = await api('/api/history');
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    state.history = await response.json();
-    renderHistory();
   }
 
   async function refreshLogs() {
@@ -1156,15 +1422,29 @@ dialog p { margin: 0; color: var(--text-secondary); }
     state.logSeq = page.lastSeq;
   }
 
-  async function poll(fn, interval) {
+  // 日志只在页面可见时请求。切换回来立即拉取缺失部分，保留筛选与滚动位置。
+  let logsPending = false;
+  async function pollLogs() {
+    if ($('viewLogs').hidden || logsPending) return;
+    logsPending = true;
+    try {
+      await refreshLogs();
+      $('logError').hidden = true;
+    } catch (error) {
+      $('logError').hidden = false;
+    } finally {
+      logsPending = false;
+    }
+  }
+
+  async function pollStatus() {
     for (;;) {
       try {
-        await fn();
-        setConnection(true);
+        await refreshStatus();
       } catch (error) {
         setConnection(false);
       }
-      await sleep(interval);
+      await sleep(2000);
     }
   }
 
@@ -1195,15 +1475,28 @@ dialog p { margin: 0; color: var(--text-secondary); }
     } catch (error) { /* 忽略 */ }
     renderThemeButton();
     // 图表通过 CSS 变量取色会自动切换；重绘一次以更新依赖计算样式的部分
-    renderLatency();
-    renderRunChart();
+    renderTrend();
   });
   renderThemeButton();
 
   // ---------- 操作 ----------
+  for (const dialog of document.querySelectorAll('.panel-dialog')) {
+    dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (event) => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      if (dialog.contains($('toast'))) document.body.append($('toast'));
+    });
+  }
+
   let toastTimer = 0;
   function showToast(ok, message) {
     const toast = $('toast');
+    // 模态框在浏览器顶层，操作反馈也要放在当前可见的层内。
+    (document.querySelector('.panel-dialog[open]') || document.body).append(toast);
     toast.className = `toast show ${ok ? 'good' : 'bad'}`;
     toast.querySelector('.badge-icon').replaceChildren(icon(ok ? 'check' : 'x'));
     toast.querySelector('.msg').textContent = message;
@@ -1252,11 +1545,20 @@ dialog p { margin: 0; color: var(--text-secondary); }
     const phase = PHASES[status.phase] || { label: status.phase, busy: false };
     const notConfigured = status.phase === 'not-configured';
 
-    const pill = $('phasePill');
-    pill.classList.toggle('busy', phase.busy);
-    pill.querySelector('.dot').className = `dot${phase.busy ? '' : notConfigured ? ' warn' : ' idle'}`;
-    $('phaseText').textContent = status.phaseDetail ? `${phase.label} · ${status.phaseDetail}` : phase.label;
-    pill.title = $('phaseText').textContent;
+    const missing = !status.assignedIps.length || status.domainGroups.some((group) => !status.assignedIps.some((item) => item.rank === group.rank));
+    const failed = status.assignedIps.some((item) => !item.lastCheckOk);
+    const waiting = status.phase === 'waiting';
+    const title = waiting && failed ? 'IP 检查异常'
+      : waiting && missing ? '等待分配 IP'
+      : waiting && status.assignedIps.every((item) => item.lastDelayMs != null) ? '运行正常'
+      : phase.label;
+    if ($('phaseText').textContent !== title) $('phaseText').textContent = title;
+    $('phaseRing').className = `phase-ring${phase.busy ? ' busy' : notConfigured || missing || failed ? ' warn' : ''}`;
+    $('phaseDetail').textContent = waiting
+      ? (status.assignedIps.length ? '距离下次复检' : '距离下次优选')
+      : notConfigured ? '请先添加 DNS 账号和域名' : status.phaseDetail || '任务进行中';
+    $('phaseTime').title = status.nextCheckAt ? `计划时间 ${fmtDateTime(status.nextCheckAt)}` : '';
+    $('uptime').title = `启动于 ${fmtDateTime(status.startedAt)}`;
 
     $('setupBanner').hidden = !notConfigured;
     $('setupBannerText').textContent = notConfigured ? status.phaseDetail || '' : '';
@@ -1266,47 +1568,29 @@ dialog p { margin: 0; color: var(--text-secondary); }
     setButtonLabel($('btnSelect'), status.pendingAction === 'select' ? '优选已排队' : '立即优选');
     setButtonLabel($('btnRevalidate'), status.pendingAction === 'revalidate' ? '复检已排队' : '立即复检');
 
-    const top1 = status.assignedIps.find((item) => item.rank === 1) || status.assignedIps[0];
-    const top1Delay = top1 ? (top1.lastDelayMs ?? (top1.baselineMs > 0 ? top1.baselineMs : null)) : null;
-    if (top1Delay != null) setMetric($('tileTop1'), fmtMsNumber(top1Delay), 'ms');
-    else $('tileTop1').textContent = '—';
-    $('tileTop1Meta').textContent = top1 ? `${top1.ip} · 基线 ${top1.baselineMs > 0 ? fmtMs(top1.baselineMs) : '待建立'}` : '暂无已分配 IP';
-
-    $('tileRuns').textContent = String(status.completedRuns);
-    $('tileRunsMeta').textContent = status.lastRunFinishedAt
-      ? `上次完成于 ${fmtAgo(status.lastRunFinishedAt)}`
-      : `服务已运行 ${fmtDuration(serverNow() - new Date(status.startedAt).getTime())}`;
-
-    renderAssigned(status);
     syncQuickTools(status);
+    renderAssigned(status);
     tick();
   }
 
   function tick() {
     const status = state.status;
-    if (!status) return;
-    const phase = PHASES[status.phase] || { label: status.phase };
-    $('tilePhase').textContent = phase.label;
-    const elapsed = fmtDuration(serverNow() - new Date(status.phaseStartedAt).getTime());
-    $('tilePhaseMeta').textContent = status.phaseDetail ? `${status.phaseDetail} · 已持续 ${elapsed}` : `已持续 ${elapsed}`;
-
-    const meter = $('tileNextMeter');
-    if (status.nextCheckAt) {
+    if (!status || $('conn').childElementCount) return;
+    const now = serverNow();
+    $('uptime').textContent = `已运行 ${fmtDuration(now - new Date(status.startedAt))}`;
+    const busy = PHASES[status.phase]?.busy;
+    let progress = busy ? 32 : 0;
+    if (status.phase === 'waiting' && status.nextCheckAt) {
       const end = new Date(status.nextCheckAt).getTime();
-      const remaining = end - serverNow();
-      $('tileNext').textContent = fmtCountdown(remaining);
-      $('tileNextMeta').textContent = `${fmtDateTime(status.nextCheckAt)} 到期`;
       const start = new Date(status.waitStartedAt || status.phaseStartedAt).getTime();
-      const ratio = end > start ? Math.min(1, Math.max(0, (serverNow() - start) / (end - start))) : 0;
-      meter.classList.remove('idle');
-      meter.firstElementChild.style.width = `${(ratio * 100).toFixed(2)}%`;
-      meter.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+      progress = end > start ? Math.min(100, Math.max(0, 100 * (now - start) / (end - start))) : 0;
+      $('phaseTime').textContent = fmtCountdown(end - now);
     } else {
-      $('tileNext').textContent = '—';
-      $('tileNextMeta').textContent = phase.busy ? '当前任务完成后开始计时' : ' ';
-      meter.classList.add('idle');
-      meter.firstElementChild.style.width = '0';
-      meter.removeAttribute('aria-valuenow');
+      $('phaseTime').textContent = busy ? `已用时 ${fmtDuration(now - new Date(status.phaseStartedAt))}` : '';
+    }
+    $('waitProgress').style.strokeDasharray = `${progress} 100`;
+    for (const node of $('assignedBody').querySelectorAll('time')) {
+      node.textContent = fmtAgo(node.dateTime);
     }
   }
 
@@ -1324,64 +1608,63 @@ dialog p { margin: 0; color: var(--text-secondary); }
     return button;
   }
 
-  function domainChips(status, rank) {
-    const chips = el('div', { class: 'chips' });
-    for (const group of status.domainGroups.filter((item) => item.rank === rank)) {
-      for (const domain of group.domains) {
-        chips.append(el('span', { class: 'domain-chip', title: `${group.providerType} · ${group.provider}：${domain}` },
-          el('em', { text: group.provider }), el('span', { text: domain })));
-      }
+  function domainDetails(groups, rank) {
+    const domains = groups.filter((group) => group.rank === rank)
+      .flatMap((group) => group.domains.map((name) => ({ name, account: `${group.providerType} · ${group.provider}` })));
+    if (!domains.length) return '—';
+    const first = domains[0];
+    const details = el('details', { class: 'domains', 'data-rank': rank },
+      el('summary', { title: `${first.name} · ${first.account}` },
+        el('span', { class: 'mono', text: first.name }),
+        domains.length > 1 ? el('span', { class: 'chip plain', text: `+${domains.length - 1}` }) : null, icon('down')),
+      el('div', { class: 'domain-owner', text: first.account }));
+    for (const domain of domains.slice(1)) {
+      details.append(el('div', { class: 'mono', text: domain.name }), el('div', { class: 'domain-owner', text: domain.account }));
     }
-    return chips.childElementCount ? chips : null;
+    return details;
   }
 
+  let assignedKey = '';
   function renderAssigned(status) {
-    const grid = $('assignedGrid');
-    const ranks = new Set(status.assignedIps.map((item) => item.rank));
-    for (const group of status.domainGroups) ranks.add(group.rank);
-    const ordered = [...ranks].sort((a, b) => a - b);
+    const { assignedIps, domainGroups } = status;
+    const body = $('assignedBody');
+    const assignable = canQuickAssign();
+    const key = JSON.stringify([assignedIps, domainGroups, assignable]);
+    if (assignedKey === key) return;
+    assignedKey = key;
+    const expanded = new Set([...body.querySelectorAll('details[open]')].map((node) => node.dataset.rank));
+    const configured = new Set(domainGroups.map((group) => group.rank));
+    const ranks = new Set([...configured, ...assignedIps.map((item) => item.rank)]);
+    const count = domainGroups.reduce((total, group) => total + group.domains.length, 0);
+    $('assignedCount').textContent = count ? `${assignedIps.length} 个 IP · ${count} 个域名` : '';
+    $('assignedEmpty').hidden = ranks.size > 0;
+    $('assignedEmpty').textContent = '暂无已分配 IP';
+    body.closest('table').hidden = !ranks.size;
 
-    if (ordered.length === 0) {
-      grid.replaceChildren(el('div', { class: 'empty', text: '暂无已分配 IP' }));
-      return;
-    }
-
-    const canManualAssign = !(status.phase === 'not-configured' || (PHASES[status.phase] && PHASES[status.phase].busy));
-    const configuredRanks = new Set(status.domainGroups.map((group) => group.rank));
-
-    grid.replaceChildren(...ordered.map((rank) => {
-      const item = status.assignedIps.find((entry) => entry.rank === rank);
-      const card = el('article', { class: `rank-card${item ? '' : ' missing'}`, style: `--rank-color:${rankColor(rank)}` });
-      let swapBtn = null;
-      if (configuredRanks.has(rank)) {
-        swapBtn = el('button', {
-          type: 'button',
-          class: 'btn ghost sm',
-          title: `快捷修改 Top${rank} 的 IP`,
-          disabled: canManualAssign ? null : ''
-        }, icon('swap'), '更换');
-        swapBtn.addEventListener('click', () => focusQuickAssign(rank));
-      }
-      if (!item) {
-        card.append(
-          el('div', { class: 'rank-head' }, rankKey(rank),
-            el('span', { class: 'rank-head-right' }, el('span', { class: 'chip warn' }, icon('alert'), '未分配'), swapBtn)),
-          el('div', { class: 'rank-ip', text: '暂无独立分配的 IP' }),
-          el('p', { class: 'rank-note', text: '该名次已配置域名，但上一轮可用 IP 不足或 DNS 更新失败；下一个周期会单独为它补齐分配，也可以立即手动指定。' }),
-          domainChips(status, rank));
-        return card;
-      }
-      card.append(
-        el('div', { class: 'rank-head' }, rankKey(rank),
-          el('span', { class: 'rank-head-right' }, statusBadge(item.lastCheckOk, '正常', '检查失败'), swapBtn)),
-        el('div', { class: 'rank-ip' }, el('span', { text: item.ip }), copyButton(item.ip)),
-        el('dl', { class: 'rank-metrics' },
-          el('div', null, el('dt', { text: '基线延迟' }), el('dd', { text: item.baselineMs > 0 ? fmtMs(item.baselineMs) : '待建立' })),
-          el('div', null, el('dt', { text: '最近延迟' }), el('dd', { text: fmtMs(item.lastDelayMs) })),
-          el('div', null, el('dt', { text: '最近检查' }),
-            el('dd', { text: item.lastCheckedAt ? fmtAgo(item.lastCheckedAt) : '—', title: item.lastCheckedAt ? fmtDateTime(item.lastCheckedAt) : null }))),
-        domainChips(status, rank));
-      return card;
+    body.replaceChildren(...[...ranks].sort((a, b) => a - b).map((rank) => {
+      const item = assignedIps.find((entry) => entry.rank === rank);
+      const domains = domainDetails(domainGroups, rank);
+      if (expanded.has(String(rank)) && domains instanceof HTMLElement) domains.open = true;
+      const swap = el('button', {
+        type: 'button', class: 'btn ghost sm', 'aria-haspopup': 'dialog',
+        'aria-label': `更换 Top${rank} 的 IP`, disabled: assignable ? null : ''
+      }, icon('swap'), '更换');
+      swap.addEventListener('click', () => openQuickTools(rank));
+      const badge = !item
+        ? el('span', { class: 'chip warn', title: '下次复检会尝试补齐分配，也可手动指定 IP' }, '未分配')
+        : item.lastCheckOk && item.lastDelayMs == null
+          ? el('span', { class: 'chip plain' }, '待检查')
+          : statusBadge(item.lastCheckOk, '正常', '检查失败');
+      return el('tr', null,
+        el('td', null, rankKey(rank)),
+        el('td', null, item ? el('div', { class: 'ip' }, item.ip, copyButton(item.ip)) : '等待分配'),
+        el('td', null, domains),
+        el('td', { class: 'num delay', 'data-label': '最近延迟', text: fmtMs(item?.lastDelayMs) }),
+        el('td', { class: 'num', 'data-label': '基线延迟', text: !item ? '—' : item.baselineMs > 0 ? fmtMs(item.baselineMs) : '待建立' }),
+        el('td', { 'data-label': '最近检查' }, item?.lastCheckedAt
+          ? el('time', { datetime: item.lastCheckedAt, text: fmtAgo(item.lastCheckedAt), title: fmtDateTime(item.lastCheckedAt) }) : '—'),
+        el('td', null, badge),
+        el('td', { class: 'num' }, configured.has(rank) ? swap : null));
     }));
   }
 
@@ -1398,7 +1681,7 @@ dialog p { margin: 0; color: var(--text-secondary); }
 
   function canQuickAssign() {
     const status = state.status;
-    if (!status || quickState.ranks.length === 0 || quickState.assigning) return false;
+    if (!status || quickState.ranks.length === 0 || quickState.assigning || $('conn').childElementCount) return false;
     const phase = PHASES[status.phase];
     return status.phase !== 'not-configured' && !(phase && phase.busy);
   }
@@ -1443,20 +1726,19 @@ dialog p { margin: 0; color: var(--text-secondary); }
     }
   }
 
-  function focusQuickAssign(rank) {
-    quickState.selectedRank = rank;
-    if (state.status) syncQuickTools(state.status);
-    for (const rowSelect of $('quickResultBody').querySelectorAll('select.inline-rank-select')) {
-      rowSelect.value = String(rank);
+  function openQuickTools(rank) {
+    if (rank != null) {
+      quickState.selectedRank = rank;
+      if (state.status) syncQuickTools(state.status);
+      for (const select of $('quickResultBody').querySelectorAll('select.inline-rank-select')) {
+        select.value = String(rank);
+      }
     }
-    const card = $('quickToolsCard');
-    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    card.classList.add('flash');
-    setTimeout(() => card.classList.remove('flash'), 900);
-    const input = $('quickTarget');
-    input.focus();
-    input.select();
+    $('quickDialog').showModal();
+    $('quickTarget').focus();
+    $('quickTarget').select();
   }
+  $('btnQuickTools').addEventListener('click', () => openQuickTools());
 
   async function runQuickProbe(mode, targetOverride) {
     if (quickState.probing) return;
@@ -1467,6 +1749,10 @@ dialog p { margin: 0; color: var(--text-secondary); }
       return;
     }
 
+    if (targetOverride != null) {
+      quickState.lastResponse = null;
+      renderQuickResults();
+    }
     const count = Number($('quickCount').value) || 3;
     const probes = Number($('quickProbes').value) || 1;
     quickState.probing = true;
@@ -1526,7 +1812,10 @@ dialog p { margin: 0; color: var(--text-secondary); }
       showToast(false, `更新失败：${error.message}`);
     } finally {
       quickState.assigning = false;
-      if (state.status) syncQuickTools(state.status);
+      if (state.status) {
+        syncQuickTools(state.status);
+        renderAssigned(state.status);
+      }
     }
   }
 
@@ -1579,8 +1868,8 @@ dialog p { margin: 0; color: var(--text-secondary); }
         el('td', { class: 'muted', text: index + 1 }),
         el('td', null, el('span', { class: 'row-actions' }, el('span', { class: 'mono', text: item.ip }), copyButton(item.ip))),
         el('td', null, el('span', { class: 'chip plain', text: item.source })),
-        el('td', { class: 'num', text: `${item.successCount}/${item.totalProbes}` }),
-        el('td', { class: 'num', text: fmtMs(item.delayMs) }),
+        el('td', { class: 'num', 'data-label': 'HTTP 成功', text: `${item.successCount}/${item.totalProbes}` }),
+        el('td', { class: 'num', 'data-label': 'HTTP 延迟', text: fmtMs(item.delayMs) }),
         el('td', null, statusBadge(item.success, '通过', '失败'),
           item.error ? el('span', { class: 'err-text', text: item.error }) : null),
         el('td', { class: 'num actions-cell' }, actionCell));
@@ -1619,39 +1908,6 @@ dialog p { margin: 0; color: var(--text-secondary); }
     renderQuickResults();
   });
 
-  /** Top1 迷你趋势：弱化色折线，最新一点用强调色 */
-  function renderTop1Spark() {
-    const holder = $('tileTop1Spark');
-    holder.replaceChildren();
-    const history = state.history;
-    if (!history) return;
-    const points = history.latency
-      .filter((sample) => sample.rank === 1 && sample.delayMs != null)
-      .slice(-24)
-      .map((sample) => ({ t: new Date(sample.time).getTime(), v: sample.delayMs }));
-    if (points.length < 2) return;
-
-    const width = 108;
-    const height = 36;
-    const padY = 5;
-    const values = points.map((p) => p.v);
-    const min = Math.min(...values);
-    const max = Math.max(...values);
-    const span = max - min || 1;
-    const x = (i) => 4 + (i / (points.length - 1)) * (width - 8);
-    const y = (v) => padY + (1 - (v - min) / span) * (height - padY * 2);
-    const d = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
-    const svg = svgEl('svg', { class: 'spark', width, height, viewBox: `0 0 ${width} ${height}`, role: 'img',
-      'aria-label': `Top1 最近 ${points.length} 次延迟，${fmtMs(min)} ~ ${fmtMs(max)}` });
-    const title = svgEl('title');
-    title.textContent = `最近 ${points.length} 次检查：最低 ${fmtMs(min)}，最高 ${fmtMs(max)}`;
-    svg.append(title);
-    svg.append(svgEl('path', { d, fill: 'none', stroke: 'var(--axis)', 'stroke-width': 1.75, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
-    const last = points[points.length - 1];
-    svg.append(svgEl('circle', { cx: x(points.length - 1), cy: y(last.v), r: 3.5, fill: 'var(--series-1)', stroke: 'var(--surface-1)', 'stroke-width': 2 }));
-    holder.append(svg);
-  }
-
   // ---------- 设置 ----------
   const settingsState = {
     data: null,
@@ -1688,6 +1944,8 @@ dialog p { margin: 0; color: var(--text-secondary); }
       el('div', { class: 'startup-caption', text: '当前运行（监听端口和地址修改后需重启才会生效）' }),
       ...data.startup.map((item) => el('span', { class: 'kv' }, item.key, el('b', { text: item.value }))));
 
+    // 复用独立的缓存表单，重绘设置时保留输入和事件监听。
+    const subnetPanel = $('subnetPanel');
     const container = $('settingsGroups');
     const nav = $('settingsNav');
     container.replaceChildren();
@@ -1700,6 +1958,10 @@ dialog p { margin: 0; color: var(--text-secondary); }
       const section = el('section', { class: 'card settings-group', id: sectionId },
         el('div', { class: 'section-head' }, el('h2', { text: group.name }), el('span', { class: 'count', text: `${group.items.length} 项` })));
       if (group.description) section.append(el('p', { class: 'settings-intro', text: group.description }));
+      if (group.id === 'subnetCache') {
+        subnetPanel.hidden = false;
+        section.append(subnetPanel, el('h3', { class: 'subhead', text: '抽样与淘汰参数' }));
+      }
       const fields = el('div', { class: 'fields' });
       for (const item of group.items) fields.append(createField(item, groupIndex));
       section.append(fields);
@@ -1803,6 +2065,7 @@ dialog p { margin: 0; color: var(--text-secondary); }
       field.append(row);
     }
 
+    control.setAttribute('form', 'settingsForm');
     control.addEventListener('input', () => { setFieldError(entry, ''); updateDirty(); });
     control.addEventListener('change', updateDirty);
 
@@ -1911,7 +2174,7 @@ dialog p { margin: 0; color: var(--text-secondary); }
       await loadSettings('settings');
       refreshStatus().catch(() => {});
       // 「子网缓存每轮抽取 IP 数」决定下轮抽样哪些子网，不会改变缓存版本，需要单独刷新
-      refreshSubnets().catch(() => {});
+      refreshSubnets();
     } catch (error) {
       showToast(false, `保存失败：${error.message}`);
       updateDirty();
@@ -2432,50 +2695,55 @@ dialog p { margin: 0; color: var(--text-secondary); }
   const PAGES = [
     { name: 'dashboard', view: 'viewDashboard', tab: 'tabDashboard' },
     { name: 'dns', view: 'viewDns', tab: 'tabDns' },
+    { name: 'logs', view: 'viewLogs', tab: 'tabLogs' },
     { name: 'settings', view: 'viewSettings', tab: 'tabSettings' }
   ];
 
   function route() {
-    const page = location.hash === '#settings' ? 'settings' : location.hash === '#dns' ? 'dns' : 'dashboard';
+    const page = PAGES.find((item) => location.hash === `#${item.name}`)?.name || 'dashboard';
+    for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
     for (const item of PAGES) {
       $(item.view).hidden = item.name !== page;
       if (item.name === page) $(item.tab).setAttribute('aria-current', 'page');
       else $(item.tab).removeAttribute('aria-current');
     }
+    window.scrollTo(0, 0);
     $('setupBanner').querySelector('a').hidden = page === 'dns';
     if (page === 'dashboard') {
-      renderLatency();
-      renderRunChart();
+      renderTrend();
+    } else if (page === 'logs') {
+      if (autoScroll.checked) logView.scrollTop = logView.scrollHeight;
+      pollLogs();
     } else {
       loadSettings().catch((error) => showToast(false, `加载设置失败：${error.message}`));
+      if (page === 'settings') refreshSubnets();
     }
   }
 
-  // ---------- 历史渲染 ----------
-  function rangeStart() {
-    return state.range > 0 ? serverNow() - state.range : null;
+  // ---------- HTTP 延迟 ----------
+  function trendSamples() {
+    if (!state.history) return [];
+    if (state.trend === 'latency') return state.history.latency;
+    // 局部优选只返回本轮新分配的名次，不能把其他名次当成 Top1。
+    const samples = [];
+    for (const run of state.history.runs) {
+      const top1 = run.assigned.find((item) => item.rank === 1);
+      if (!run.finishedAt || (!top1 && run.assigned.length)) continue;
+      samples.push({
+        time: run.finishedAt, rank: 1, ip: top1?.ip || '—', delayMs: top1?.delayMs,
+        source: run.trigger, run
+      });
+    }
+    return samples;
   }
 
-  function renderHistory() {
-    renderLatency();
-    renderRunChart();
-    renderRunsTable();
-    renderRunDetail();
-    renderTop1Spark();
-  }
-
-  function latencyInRange() {
-    const history = state.history;
-    if (!history) return [];
-    const start = rangeStart();
-    return history.latency
-      .map((sample) => Object.assign({ t: new Date(sample.time).getTime() }, sample))
-      .filter((sample) => start == null || sample.t >= start);
-  }
-
-  function renderLatency() {
+  function renderTrend() {
     if ($('viewDashboard').hidden) return;
-    const samples = latencyInRange();
+    const tMax = serverNow();
+    const start = state.range > 0 ? tMax - state.range : null;
+    const samples = trendSamples()
+      .map((sample) => ({ ...sample, t: new Date(sample.time).getTime() }))
+      .filter((sample) => start == null || sample.t >= start);
     $('latencyChart').hidden = state.showLatencyTable;
     $('latencyTable').hidden = !state.showLatencyTable;
     if (state.showLatencyTable) {
@@ -2490,8 +2758,6 @@ dialog p { margin: 0; color: var(--text-secondary); }
         .map((sample) => ({ t: sample.t, v: sample.delayMs ?? null, sample }))
     })).filter((item) => item.points.length > 0);
 
-    const start = rangeStart();
-    const tMax = serverNow();
     const tMin = start ?? (samples.length ? Math.min(...samples.map((s) => s.t)) : tMax - 3600000);
     const tolerance = Math.max(5 * 60000, (tMax - tMin) * 0.01);
 
@@ -2499,7 +2765,8 @@ dialog p { margin: 0; color: var(--text-secondary); }
       series,
       tMin,
       tMax,
-      emptyText: '所选时间范围内暂无延迟数据',
+      showDots: state.trend === 'runs',
+      emptyText: state.trend === 'runs' ? '此时段暂无 Top1 优选结果' : '此时段暂无 HTTP 延迟数据',
       tooltip(t) {
         const rows = [];
         for (const item of series) {
@@ -2514,6 +2781,8 @@ dialog p { margin: 0; color: var(--text-secondary); }
               value: nearest.v == null ? '失败' : fmtMs(nearest.v),
               label: `${item.name} · ${nearest.sample.ip} · ${nearest.sample.source}`
             });
+            const run = nearest.sample.run;
+            if (run) rows.push({ value: `${run.httpPassed}/${run.httpCandidates}`, label: 'HTTP 验证通过' });
           }
         }
         return rows;
@@ -2527,7 +2796,7 @@ dialog p { margin: 0; color: var(--text-secondary); }
     const table = el('table', null,
       el('thead', null, el('tr', null,
         el('th', { text: '时间' }), el('th', { text: '名次' }), el('th', { text: 'IP' }),
-        el('th', { class: 'num', text: 'HTTP 延迟' }), el('th', { text: '来源' }))),
+        el('th', { class: 'num', text: 'HTTP 延迟' }), el('th', { text: state.trend === 'runs' ? '触发原因' : '来源' }))),
       el('tbody', null, ...rows.map((sample) => el('tr', null,
         el('td', { class: 'muted', text: fmtDateTime(sample.t) }),
         el('td', null, rankKey(sample.rank)),
@@ -2537,91 +2806,125 @@ dialog p { margin: 0; color: var(--text-secondary); }
     wrap.replaceChildren(rows.length ? table : el('div', { class: 'empty', text: '所选时间范围内暂无延迟数据' }));
   }
 
-  function runsInRange() {
-    const history = state.history;
-    if (!history) return [];
-    const start = rangeStart();
-    return history.runs
-      .filter((run) => run.finishedAt)
-      .map((run) => Object.assign({ t: new Date(run.finishedAt).getTime() }, run))
-      .filter((run) => start == null || run.t >= start);
-  }
-
-  function renderRunChart() {
-    if ($('viewDashboard').hidden) return;
-    const runs = runsInRange();
-    const points = runs.map((run) => {
-      const top1 = run.assigned.find((item) => item.rank === 1) || run.assigned[0];
-      return { t: run.t, v: top1 ? top1.delayMs : null, run, top1 };
-    });
-    const start = rangeStart();
-    const tMax = serverNow();
-    const tMin = start ?? (points.length ? Math.min(...points.map((p) => p.t)) : tMax - 3600000);
-
-    lineChart($('runChart'), {
-      series: points.length ? [{ name: 'Top1', color: 'var(--series-1)', points }] : [],
-      tMin,
-      tMax,
-      showLegend: false,
-      showDots: true,
-      emptyText: '所选时间范围内暂无完成的优选',
-      tooltip(t) {
-        let nearest = null;
-        for (const point of points) {
-          if (!nearest || Math.abs(point.t - t) < Math.abs(nearest.t - t)) nearest = point;
-        }
-        if (!nearest) return [];
-        const run = nearest.run;
-        return [
-          {
-            color: 'var(--series-1)',
-            value: nearest.top1 ? fmtMs(nearest.top1.delayMs) : '无结果',
-            label: nearest.top1 ? `Top1 · ${nearest.top1.ip}` : run.note || ''
-          },
-          { value: run.trigger, label: '触发原因' },
-          { value: `${run.httpPassed}/${run.httpCandidates}`, label: 'HTTP 验证通过' }
-        ];
-      },
-      snapTimes: points.map((p) => p.t)
-    });
-  }
-
   function assignList(assigned) {
     return el('span', { class: 'assign-list' }, ...assigned.map((item) => el('span', null,
       rankKey(item.rank), el('span', { class: 'mono', text: item.ip }), el('span', { class: 'muted', text: fmtMs(item.delayMs) }))));
   }
 
-  function renderRunsTable() {
-    const body = $('runsBody');
-    body.replaceChildren();
-    const runs = (state.history ? state.history.runs : []).slice(-50).reverse();
-    if (runs.length === 0) {
-      body.append(el('tr', null, el('td', { colspan: '9', class: 'empty', text: '暂无优选记录' })));
-      return;
+  // ---------- 优选记录 ----------
+  function runSummary(run) {
+    if (!run.finishedAt) return { type: 'live', icon: 'activity', text: '正在优选' };
+    if (!run.assigned.length) return { type: 'bad', icon: 'x', text: '未分配 IP' };
+    const failed = run.dnsUpdates.filter((update) => !update.success).length;
+    if (failed) return { type: 'warn', icon: 'alert', text: `${failed} 条 DNS 更新失败` };
+    return { type: 'good', icon: 'check', text: `已分配 ${run.assigned.length} 个 IP` };
+  }
+
+  function runButton(run, preview) {
+    const summary = runSummary(run);
+    const date = fmtDateTime(run.finishedAt || run.startedAt);
+    const reason = summary.type === 'bad' ? run.note || run.trigger : run.trigger;
+    const duration = run.finishedAt ? fmtDuration(new Date(run.finishedAt) - new Date(run.startedAt)) : run.mode;
+    const button = el('button', {
+      type: 'button', class: `run-item ${summary.type}`, 'data-run': run.id,
+      'aria-haspopup': preview ? 'dialog' : null,
+      tabindex: preview || run.id === state.selectedRunId ? null : -1,
+      'aria-current': !preview && run.id === state.selectedRunId ? 'true' : null
+    },
+    el('span', { class: 'run-mark' }, icon(summary.icon)),
+    el('span', { class: 'run-name', text: summary.text }),
+    el('span', { class: 'run-date', title: date, text: date.slice(0, -3) }),
+    el('span', { class: 'run-info', text: `${reason} · ${duration}` }),
+    preview ? icon('chevron') : null);
+    button.addEventListener('click', () => preview ? openRun(run.id) : selectRun(run.id));
+    return button;
+  }
+
+  // 按服务端的轮次 ID 跟踪，进行中的记录完成后仍停留在同一轮。
+  function allRuns() {
+    const current = state.status?.currentRun;
+    const runs = (state.history?.runs || []).slice().reverse();
+    if (current && !runs.some((run) => run.id === current.id)) runs.unshift(current);
+    return runs;
+  }
+
+  const runDialog = $('runDialog');
+  function renderRuns() {
+    const runs = allRuns();
+    $('btnAllRuns').disabled = !runs.length;
+    const preview = $('recentRuns');
+    if (!runs.length) {
+      preview.replaceChildren(el('div', { class: 'empty' }, icon('layers'), '暂无优选记录'));
+    } else {
+      preview.replaceChildren(...runs.slice(0, 4).map((run) => runButton(run, true)));
     }
-    for (const run of runs) {
-      const ok = run.assigned.length > 0;
-      const duration = run.finishedAt ? new Date(run.finishedAt) - new Date(run.startedAt) : null;
-      body.append(el('tr', null,
-        el('td', { class: 'muted', text: run.finishedAt ? fmtDateTime(run.finishedAt) : '进行中' }),
-        el('td', { text: run.trigger }),
-        el('td', { class: 'muted', text: run.mode }),
-        el('td', { class: 'num', text: fmtDuration(duration) }),
-        el('td', { class: 'num', text: run.sampled }),
-        el('td', { class: 'num', text: run.firstRoundPassed }),
-        el('td', { class: 'num', text: run.secondRoundPassed }),
-        el('td', { class: 'num', text: `${run.httpPassed}/${run.httpCandidates}` }),
-        el('td', null, ok ? assignList(run.assigned) : el('span', { class: 'chip bad' }, icon('x'), run.note || '无结果'))));
+    if (runDialog.open) {
+      if (!runs.some((run) => run.id === state.selectedRunId)) {
+        runDialog.close();
+        showToast(false, '这轮优选已不在历史记录中');
+        return;
+      }
+      renderRunBrowser(runs);
     }
   }
 
-  function renderRunDetail() {
-    const status = state.status;
-    const running = status && status.currentRun;
-    const runs = state.history ? state.history.runs : [];
-    const run = running || runs[runs.length - 1];
+  function openRun(id) {
+    const runs = allRuns();
+    const run = id == null ? runs[0] : runs.find((item) => item.id === id);
+    if (!run) return;
+    state.selectedRunId = run.id;
+    renderRunBrowser(runs);
+    runDialog.showModal();
+    $('runDetail').scrollTop = 0;
+    $('runList').querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+  }
 
-    $('runTitle').textContent = running ? '正在进行的优选' : '最近一次优选';
+  function renderRunBrowser(runs) {
+    $('runCount').textContent = `共 ${runs.length} 轮`;
+    const list = $('runList');
+    const focused = list.contains(document.activeElement) ? document.activeElement.dataset.run : null;
+    list.replaceChildren(...runs.map((run) => runButton(run, false)));
+    if (focused) list.querySelector(`[data-run="${focused}"]`)?.focus({ preventScroll: true });
+    $('runPicker').replaceChildren(...runs.map((run) => el('option', {
+      value: run.id,
+      text: `${fmtDateTime(run.finishedAt || run.startedAt).slice(0, -3)} · ${runSummary(run).text} · ${run.trigger}`
+    })));
+    $('runPicker').value = String(state.selectedRunId);
+    renderRunDetail(runs.find((run) => run.id === state.selectedRunId));
+  }
+
+  function selectRun(id) {
+    const run = allRuns().find((item) => item.id === id);
+    if (!run) return;
+    state.selectedRunId = id;
+    const previous = $('runList').querySelector('[aria-current]');
+    previous.removeAttribute('aria-current');
+    previous.tabIndex = -1;
+    const selected = $('runList').querySelector(`[data-run="${id}"]`);
+    selected.setAttribute('aria-current', 'true');
+    selected.tabIndex = 0;
+    $('runPicker').value = String(id);
+    renderRunDetail(run);
+    $('runDetail').scrollTop = 0;
+  }
+  $('btnAllRuns').addEventListener('click', () => openRun());
+  $('runPicker').addEventListener('change', (event) => selectRun(Number(event.target.value)));
+  $('runList').addEventListener('keydown', (event) => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const target = {
+      ArrowUp: button.previousElementSibling, ArrowDown: button.nextElementSibling,
+      Home: $('runList').firstElementChild, End: $('runList').lastElementChild
+    }[event.key];
+    if (!target) return;
+    event.preventDefault();
+    selectRun(Number(target.dataset.run));
+    target.focus();
+  });
+
+  function renderRunDetail(run) {
+    const running = !run.finishedAt;
+    $('runTitle').textContent = `第 ${run.id} 轮 · ${running ? '正在优选' : run.trigger}`;
     const meta = $('runMeta');
     const pipeline = $('runPipeline');
     const body = $('candidateBody');
@@ -2630,24 +2933,16 @@ dialog p { margin: 0; color: var(--text-secondary); }
     pipeline.replaceChildren();
     body.replaceChildren();
     dns.replaceChildren();
-    $('runSubtitle').textContent = '';
-
-    if (!run) {
-      pipeline.hidden = true;
-      body.append(el('tr', null, el('td', { colspan: '8', class: 'empty', text: '暂无优选记录' })));
-      return;
-    }
-    pipeline.hidden = false;
-
-    $('runSubtitle').textContent = fmtDateTime(run.startedAt);
+    $('runSubtitle').textContent = fmtDateTime(run.startedAt) + (running ? ' 开始' : ` → ${fmtDateTime(run.finishedAt)}`);
     const metaChip = (label, value) => el('span', { class: 'chip plain' }, label, el('b', { text: String(value) }));
-    meta.append(metaChip('触发', run.trigger), metaChip('模式', run.mode));
-    if (run.finishedAt) {
-      meta.append(metaChip('耗时', fmtDuration(new Date(run.finishedAt) - new Date(run.startedAt))));
-    } else {
-      meta.append(el('span', { class: 'chip' }, el('span', { class: 'dot', style: 'background:var(--accent)' }),
-        status.phaseDetail || '进行中'));
-    }
+    if (running) meta.append(metaChip('触发', run.trigger));
+    meta.append(metaChip('模式', run.mode));
+    if (run.finishedAt) meta.append(metaChip('耗时', fmtDuration(new Date(run.finishedAt) - new Date(run.startedAt))));
+    const summary = runSummary(run);
+    const result = $('runResult');
+    const message = running ? state.status.phaseDetail || summary.text : run.assigned.length ? summary.text : run.note || summary.text;
+    result.replaceChildren(el('span', { class: `run-status ${summary.type}` }, icon(summary.icon), message));
+    if (run.assigned.length) result.append(assignList(run.assigned));
 
     const stages = [
       { label: '抽样 IP', value: run.sampled },
@@ -2656,11 +2951,11 @@ dialog p { margin: 0; color: var(--text-secondary); }
       { label: '子网缓存通过', value: run.cachedPassed, total: run.cachedSampled },
       { label: 'HTTP 验证通过', value: run.httpPassed, total: run.httpCandidates, final: true }
     ];
-    stages.forEach((stage, index) => {
-      if (index > 0) pipeline.append(el('span', { class: 'stage-arrow', 'aria-hidden': 'true' }, icon('chevron')));
+    stages.forEach((stage) => {
+      const pending = running && !stage.value && !stage.total;
       pipeline.append(el('div', { class: `stage${stage.final ? ' final' : ''}` },
         el('div', { class: 's-label', text: stage.label }),
-        el('div', { class: 's-value' }, String(stage.value), stage.total != null ? el('small', { text: ` / ${stage.total}` }) : null)));
+        el('div', { class: 's-value' }, pending ? '—' : String(stage.value), stage.total ? el('small', { text: ` / ${stage.total}` }) : null)));
     });
 
     if (run.candidates.length === 0) {
@@ -2671,16 +2966,16 @@ dialog p { margin: 0; color: var(--text-secondary); }
         el('td', { class: 'muted', text: index + 1 }),
         el('td', { class: 'mono', text: candidate.ip }),
         el('td', null, el('span', { class: 'chip plain', text: candidate.source })),
-        el('td', { class: 'num', text: fmtMs(candidate.pingMs) }),
-        el('td', { class: 'num', text: `${candidate.httpSuccess}/${candidate.httpTotal}` }),
-        el('td', { class: 'num', text: fmtMs(candidate.httpAvgMs) }),
-        el('td', { class: 'num', text: candidate.mbps == null ? '—' : `${candidate.mbps.toFixed(2)} Mbps` }),
+        el('td', { class: 'num', 'data-label': 'Ping', text: fmtMs(candidate.pingMs) }),
+        el('td', { class: 'num', 'data-label': 'HTTP 成功', text: `${candidate.httpSuccess}/${candidate.httpTotal}` }),
+        el('td', { class: 'num', 'data-label': 'HTTP 均延迟', text: fmtMs(candidate.httpAvgMs) }),
+        el('td', { class: candidate.mbps == null ? 'num no-speed' : 'num', 'data-label': '下载速度', text: candidate.mbps == null ? '—' : `${candidate.mbps.toFixed(2)} Mbps` }),
         el('td', null, statusBadge(candidate.passed, '通过', '未通过'),
           candidate.error ? el('span', { class: 'err-text', text: candidate.error }) : null)));
     });
 
     if (run.dnsUpdates.length > 0) {
-      dns.append(el('div', { class: 'subhead', text: 'DNS 更新' }), el('div', { class: 'table-wrap' }, el('table', null,
+      dns.append(el('div', { class: 'subhead', text: 'DNS 更新' }), el('div', { class: 'table-wrap records' }, el('table', null,
         el('thead', null, el('tr', null,
           el('th', { text: 'DNS 账号' }), el('th', { text: '域名' }), el('th', { text: '名次' }),
           el('th', { text: 'IP' }), el('th', { text: '更新结果' }))),
@@ -2694,22 +2989,33 @@ dialog p { margin: 0; color: var(--text-secondary); }
   }
 
   // ---------- 子网缓存 ----------
-  const subnetState = { data: null };
+  const subnetState = { data: null, request: 0, loading: false };
 
   async function refreshSubnets() {
-    const response = await api('/api/subnets');
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    subnetState.data = await response.json();
-    renderSubnets();
+    const request = ++subnetState.request;
+    subnetState.loading = true;
+    try {
+      const response = await api('/api/subnets');
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      if (request !== subnetState.request) return;
+      $('subnetError').hidden = true;
+      subnetState.data = data;
+      renderSubnets();
+    } catch (error) {
+      if (request === subnetState.request) $('subnetError').hidden = false;
+    } finally {
+      if (request === subnetState.request) subnetState.loading = false;
+    }
   }
 
   function renderSubnets() {
     const data = subnetState.data;
     if (!data) return;
     const subnets = data.subnets;
-    $('subnetSubtitle').textContent = `${subnets.length} / ${data.maxSubnets} 个 /24 子网`;
+    $('subnetSubtitle').textContent = `${subnets.length} / ${data.maxSubnets} 个子网`;
     const sampleDesc = data.sampleCount <= 0
-      ? '「子网缓存 IP 数」当前为 0，优选时不会从缓存中取 IP。'
+      ? '「每轮抽取 IP 数」为 0，本轮不从缓存取 IP。'
       : data.sampleCount >= 2 && subnets.length > data.sampleCount
         ? `每轮优选抽样 ${data.sampleCount} 个子网（前 ${data.sampleCount - 1} 个优先 + 1 个最久未验证的候补轮转），每次 HTTP 验证与复检都会刷新实测延迟。`
         : `每轮优选从排在最前的 ${data.sampleCount} 个子网中各随机取 1 个 IP 验证，每次 HTTP 验证与复检都会刷新实测延迟。`;
@@ -2720,15 +3026,19 @@ dialog p { margin: 0; color: var(--text-secondary); }
 
     const body = $('subnetBody');
     if (subnets.length === 0) {
-      body.replaceChildren(el('tr', null, el('td', { colspan: '9', class: 'empty', text: '暂无缓存的子网：完成一次优选后会自动加入 Top1 所在的子网，也可以在右上方手动添加' })));
+      body.replaceChildren(el('tr', null, el('td', { colspan: '9', class: 'empty', text: '暂无缓存。完成优选后会自动加入 Top1 所在的子网，也可以在上方手动添加。' })));
       return;
     }
 
     body.replaceChildren(...subnets.map((record, index) => {
       const probe = el('button', { type: 'button', class: 'btn ghost sm', title: `从 ${record.subnet} 随机抽测 HTTP 延迟`, 'aria-label': `抽测 ${record.subnet}` }, icon('gauge'), '抽测');
       probe.addEventListener('click', () => {
+        if (quickState.probing) {
+          openQuickTools();
+          return;
+        }
         $('quickTarget').value = record.subnet;
-        $('quickToolsCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        openQuickTools();
         runQuickProbe('target', record.subnet);
       });
       const remove = el('button', { type: 'button', class: 'btn ghost icon sm', title: '从缓存中删除', 'aria-label': `删除 ${record.subnet}` }, icon('trash'));
@@ -2767,12 +3077,12 @@ dialog p { margin: 0; color: var(--text-secondary); }
         el('td', null, record.manual
           ? el('span', { class: 'chip accent plain', text: '手动' })
           : el('span', { class: 'chip plain', text: '自动' })),
-        el('td', { class: `num${record.delayMs == null ? ' muted' : ''}`, text: record.delayMs == null ? '未测量' : fmtMs(record.delayMs) }),
-        el('td', { class: 'num' }, failures > 0
+        el('td', { 'data-label': 'HTTP 延迟', class: `num${record.delayMs == null ? ' muted' : ''}`, text: record.delayMs == null ? '未测量' : fmtMs(record.delayMs) }),
+        el('td', { class: 'num', 'data-label': '连续失败' }, failures > 0
           ? el('span', { class: 'chip warn plain', text: `${failures} / ${data.evictThreshold}` })
           : el('span', { class: 'muted', text: '0' })),
-        el('td', { class: 'num' }, unselectedNode),
-        el('td', { class: 'muted', text: verifiedText, title: verifiedParts.join(' · ') || null }),
+        el('td', { class: 'num', 'data-label': '未选中' }, unselectedNode),
+        el('td', { class: 'muted', 'data-label': '上次验证', text: verifiedText, title: verifiedParts.join(' · ') || null }),
         el('td', null, sampleBadge),
         el('td', { class: 'actions-cell' }, el('span', { class: 'row-actions' }, probe, remove)));
     }));
@@ -2787,6 +3097,10 @@ dialog p { margin: 0; color: var(--text-secondary); }
       });
       const result = await response.json().catch(() => ({ ok: false, message: `HTTP ${response.status}` }));
       if (result.cache) {
+        // 忽略编辑前发出、尚未返回的列表请求。
+        subnetState.request++;
+        subnetState.loading = false;
+        $('subnetError').hidden = true;
         subnetState.data = result.cache;
         renderSubnets();
       }
@@ -2837,26 +3151,30 @@ dialog p { margin: 0; color: var(--text-secondary); }
   }
 
   function lineChart(container, cfg) {
-    const width = Math.max(320, container.clientWidth || 600);
-    const height = 260;
-    const margin = { top: 12, right: 96, bottom: 28, left: 48 };
+    const width = Math.max(220, container.clientWidth);
+    const height = width < 500 ? 184 : 236;
+    const margin = { top: 12, right: 18, bottom: 30, left: 40 };
     const plotW = width - margin.left - margin.right;
     const plotH = height - margin.top - margin.bottom;
-    const showLegend = cfg.showLegend !== false;
-
     container.replaceChildren();
-    if (showLegend && cfg.series.length > 0) {
-      const legend = el('div', { class: 'legend' });
-      for (const item of cfg.series) {
-        legend.append(el('span', null, el('i', { style: `background:${item.color}` }), item.name));
-      }
-      if (cfg.series.some((item) => item.points.some((p) => p.v == null))) {
-        legend.append(el('span', null, el('em', { class: 'x', 'aria-hidden': 'true', text: '✕' }), '检查失败'));
-      }
-      container.append(legend);
+    if (!cfg.series.length) {
+      container.append(el('div', { class: 'empty' }, icon('chart'), cfg.emptyText));
+      return;
     }
 
-    const svg = svgEl('svg', { viewBox: `0 0 ${width} ${height}`, height, role: 'img', tabindex: '0' });
+    const legend = el('div', { class: 'legend' });
+    for (const item of cfg.series) {
+      const current = item.points[item.points.length - 1];
+      legend.append(el('span', null, el('i', { style: `background:${item.color}` }), item.name,
+        el('b', { text: current.v == null ? '失败' : fmtMs(current.v), title: fmtDateTime(current.t) })));
+    }
+    if (cfg.series.some((item) => item.points.some((p) => p.v == null))) {
+      legend.append(el('span', null, el('em', { class: 'x', 'aria-hidden': 'true', text: '✕' }), '检查失败'));
+    }
+    container.append(legend);
+
+    const svg = svgEl('svg', { viewBox: `0 0 ${width} ${height}`, height, role: 'img', tabindex: '0',
+      'aria-label': 'HTTP 延迟趋势图，单位为毫秒，使用左右方向键查看采样' });
     container.append(svg);
     const tooltip = el('div', { class: 'tooltip' });
     container.append(tooltip);
@@ -2865,7 +3183,7 @@ dialog p { margin: 0; color: var(--text-secondary); }
     const values = allPoints.filter((p) => p.v != null).map((p) => p.v);
     const tMin = cfg.tMin;
     const tMax = Math.max(cfg.tMax, tMin + 60e3);
-    const yStep = niceStep(values.length ? Math.max(...values) * 1.1 : 100, 4);
+    const yStep = niceStep(values.length ? Math.max(1, ...values) * 1.05 : 100, 5);
     const yMax = Math.max(yStep, Math.ceil((values.length ? Math.max(...values) * 1.05 : 100) / yStep) * yStep);
 
     const x = (t) => margin.left + ((t - tMin) / (tMax - tMin)) * plotW;
@@ -2887,7 +3205,7 @@ dialog p { margin: 0; color: var(--text-secondary); }
     }
 
     // 横轴刻度
-    const maxTicks = Math.max(2, Math.floor(plotW / 90));
+    const maxTicks = Math.max(2, Math.floor(plotW / 60));
     const tStep = TIME_STEPS.find((step) => (tMax - tMin) / step <= maxTicks) || TIME_STEPS[TIME_STEPS.length - 1];
     const offset = new Date().getTimezoneOffset() * 60e3;
     let tick = Math.ceil((tMin - offset) / tStep) * tStep + offset;
@@ -2899,21 +3217,11 @@ dialog p { margin: 0; color: var(--text-secondary); }
       svg.append(label);
     }
 
-    if (allPoints.length === 0) {
-      const text = svgEl('text', {
-        x: margin.left + plotW / 2, y: margin.top + plotH / 2, 'text-anchor': 'middle',
-        fill: 'var(--text-muted)', 'font-size': 13
-      });
-      text.textContent = cfg.emptyText;
-      svg.append(text);
-      return;
-    }
-
-    // 折线，检查失败处断开
-    const endLabels = [];
+    // 仅在线段下方着色，保留失败采样之间的断点。
     for (const item of cfg.series) {
       const points = item.points.slice().sort((a, b) => a.t - b.t);
       let path = '';
+      let area = '';
       let segmentLength = 0;
       const isolated = [];
       points.forEach((point, index) => {
@@ -2922,12 +3230,23 @@ dialog p { margin: 0; color: var(--text-secondary); }
           segmentLength = 0;
           return;
         }
-        path += `${segmentLength === 0 ? 'M' : 'L'}${x(point.t).toFixed(1)},${y(point.v).toFixed(1)}`;
+        const xy = `${x(point.t).toFixed(1)},${y(point.v).toFixed(1)}`;
+        path += (segmentLength === 0 ? 'M' : 'L') + xy;
+        if (!segmentLength) area += `M${x(point.t).toFixed(1)},${y(0)}`;
+        area += `L${xy}`;
+        if (points[index + 1]?.v == null) area += `L${x(point.t).toFixed(1)},${y(0)}Z`;
         segmentLength++;
       });
       if (segmentLength === 1) isolated.push(points.filter((p) => p.v != null).pop());
 
       if (path) {
+        if (item === cfg.series[0]) {
+          const gradient = svgEl('linearGradient', { id: `area-${item.name}`, x1: 0, x2: 0, y1: 0, y2: 1 });
+          gradient.append(
+            svgEl('stop', { offset: 0, 'stop-color': item.color, 'stop-opacity': .16 }),
+            svgEl('stop', { offset: 1, 'stop-color': item.color, 'stop-opacity': 0 }));
+          svg.append(gradient, svgEl('path', { d: area, fill: `url(#area-${item.name})` }));
+        }
         svg.append(svgEl('path', {
           d: path, fill: 'none', stroke: item.color, 'stroke-width': 2,
           'stroke-linejoin': 'round', 'stroke-linecap': 'round'
@@ -2956,25 +3275,11 @@ dialog p { margin: 0; color: var(--text-secondary); }
         svg.append(svgEl('circle', {
           cx: x(last.t), cy: y(last.v), r: 4, fill: item.color, stroke: 'var(--surface-1)', 'stroke-width': 2
         }));
-        endLabels.push({ x: x(last.t), y: y(last.v), text: `${item.name} ${fmtMs(last.v)}` });
       }
     }
 
-    // 末端直接标注：相互重叠时只保留靠前的系列，其余由图例和提示框承担
-    const placed = [];
-    for (const label of endLabels) {
-      if (placed.some((other) => Math.abs(other.y - label.y) < 14)) continue;
-      placed.push(label);
-      const text = svgEl('text', {
-        x: label.x + 8, y: label.y, 'dominant-baseline': 'middle',
-        fill: 'var(--text-secondary)', 'font-size': 11, style: 'font-variant-numeric: tabular-nums'
-      });
-      text.textContent = label.text;
-      svg.append(text);
-    }
-
     // 十字准线与提示框
-    const snapTimes = (cfg.snapTimes || allPoints.map((p) => p.t)).slice().sort((a, b) => a - b)
+    const snapTimes = allPoints.map((p) => p.t).sort((a, b) => a - b)
       .filter((t, i, arr) => i === 0 || t !== arr[i - 1]);
     const crosshair = svgEl('line', {
       y1: margin.top, y2: margin.top + plotH, stroke: 'var(--axis)', 'stroke-width': 1, visibility: 'hidden'
@@ -3009,7 +3314,7 @@ dialog p { margin: 0; color: var(--text-secondary); }
       const tipWidth = tooltip.offsetWidth;
       const boxWidth = container.clientWidth;
       tooltip.style.left = `${left + 12 + tipWidth > boxWidth ? Math.max(0, left - tipWidth - 12) : left + 12}px`;
-      tooltip.style.top = `${(showLegend ? 24 : 0) + margin.top * scale}px`;
+      tooltip.style.top = `${legend.offsetHeight + margin.top * scale}px`;
     }
     function hide() {
       activeIndex = -1;
@@ -3079,28 +3384,32 @@ dialog p { margin: 0; color: var(--text-secondary); }
   $('btnLogClear').addEventListener('click', clearLogView);
 
   // ---------- 筛选与布局 ----------
-  $('rangeSeg').addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-range]');
+  $('trendRange').addEventListener('change', (event) => {
+    state.range = Number(event.target.value);
+    renderTrend();
+  });
+
+  $('trendMode').addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-trend]');
     if (!button) return;
-    for (const item of $('rangeSeg').querySelectorAll('button')) item.setAttribute('aria-pressed', String(item === button));
-    state.range = Number(button.dataset.range);
-    renderLatency();
-    renderRunChart();
+    for (const item of $('trendMode').children) item.setAttribute('aria-pressed', String(item === button));
+    state.trend = button.dataset.trend;
+    renderTrend();
   });
 
   $('btnLatencyTable').addEventListener('click', (event) => {
     const button = event.currentTarget;
     state.showLatencyTable = !state.showLatencyTable;
     button.setAttribute('aria-pressed', String(state.showLatencyTable));
-    button.replaceChildren(icon(state.showLatencyTable ? 'chart' : 'table'),
-      el('span', { class: 'label', text: state.showLatencyTable ? '图表' : '表格' }));
-    renderLatency();
+    button.title = state.showLatencyTable ? '切换到图表' : '切换到表格';
+    button.replaceChildren(icon(state.showLatencyTable ? 'chart' : 'table'));
+    renderTrend();
   });
 
   let resizeTimer = 0;
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => { renderLatency(); renderRunChart(); }, 150);
+    resizeTimer = setTimeout(renderTrend, 150);
   });
 
   window.addEventListener('hashchange', route);
@@ -3108,9 +3417,9 @@ dialog p { margin: 0; color: var(--text-secondary); }
 
   setInterval(tick, 1000);
   // 每分钟重绘一次图表，让时间窗口跟随当前时间滑动
-  setInterval(() => { renderLatency(); renderRunChart(); }, 60000);
-  poll(refreshStatus, 2000);
-  poll(refreshLogs, 1500);
+  setInterval(renderTrend, 60000);
+  pollStatus();
+  setInterval(pollLogs, 1500);
 })();
 </script>
 </body>
